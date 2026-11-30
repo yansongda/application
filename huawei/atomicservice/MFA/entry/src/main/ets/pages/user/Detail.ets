@@ -37,131 +37,137 @@ struct Detail {
 
   build() {
     NavDestination() {
-      Column({ space: $r('app.integer.column_space') }) {
-        Image(displayOr(this.user.config.avatar, $r('app.media.default_avatar')))
-          .width('25%')
-          .autoResize(false)
-          .interpolation(ImageInterpolation.High)
-          .borderRadius(10)
-          .onError(() => {
-            hilog.warn(LogDomain.PAGES, AppPagesName.USER_DETAIL, '头像加载失败，保持当前展示');
+      Scroll() {
+        Column({ space: $r('app.integer.column_space') }) {
+          Image(displayOr(this.user.config.avatar, $r('app.media.default_avatar')))
+            .width('25%')
+            .autoResize(false)
+            .interpolation(ImageInterpolation.High)
+            .borderRadius(10)
+            .onError(() => {
+              hilog.warn(LogDomain.PAGES, AppPagesName.USER_DETAIL, '头像加载失败，保持当前展示');
+            })
+            .onClick(() => {
+              this.changeAvatar();
+            })
+
+          // 账号统计行：与首页标题栏同一口径（`ItemsRuntime.ids` 恒为数组，不再做无意义的判空）
+          Text($r('app.string.user_detail_page_protected', this.itemsRuntime.ids.length))
+            .fontSize($r('app.float.caption_font_size'))
+            .fontColor($r('sys.color.font_tertiary'))
+
+          InfoCard({
+            items: [
+              new InfoCardItem({
+                title: $r('app.string.user_detail_page_nickname'),
+                value: displayOr(this.user.config.nickname, $r('app.string.default_nickname')),
+                eventClick: {
+                  action: async (): Promise<string | undefined> => {
+                    const credential = await this.authorizeProfile();
+
+                    // 授权失败或用户取消，返回 undefined 保持原有昵称显示
+                    if (!credential?.nickName) {
+                      return undefined;
+                    }
+
+                    return await this.editNickName(credential.nickName);
+                  },
+                }
+              }),
+              new InfoCardItem({
+                title: $r('app.string.user_detail_page_slogan'),
+                value: displayOr(this.user.config.slogan, $r('app.string.default_slogan')),
+                eventClick: {
+                  action: AppPagesName.USER_EDIT_SLOGAN,
+                },
+              }),
+            ]
           })
-          .onClick(() => {
-            this.changeAvatar();
+
+          InfoCard({
+            title: $r('app.string.user_page_information'),
+            items: [
+              new InfoCardItem({
+                title: $r('app.string.user_detail_page_phone'),
+                value: $r('app.string.user_detail_page_coming_soon'),
+              }),
+            ]
           })
 
-        // 账号统计行：与首页标题栏同一口径（`ItemsRuntime.ids` 恒为数组，不再做无意义的判空）
-        Text($r('app.string.user_detail_page_protected', this.itemsRuntime.ids.length))
-          .fontSize($r('app.float.caption_font_size'))
-          .fontColor($r('sys.color.font_tertiary'))
-
-        InfoCard({
-          items: [
-            new InfoCardItem({
-              title: $r('app.string.user_detail_page_nickname'),
-              value: displayOr(this.user.config.nickname, $r('app.string.default_nickname')),
-              eventClick: {
-                action: async (): Promise<string | undefined> => {
-                  const credential = await this.authorizeProfile();
-
-                  // 授权失败或用户取消，返回 undefined 保持原有昵称显示
-                  if (!credential?.nickName) {
-                    return undefined;
-                  }
-
-                  return await this.editNickName(credential.nickName);
-                },
-              }
-            }),
-            new InfoCardItem({
-              title: $r('app.string.user_detail_page_slogan'),
-              value: displayOr(this.user.config.slogan, $r('app.string.default_slogan')),
-              eventClick: {
-                action: AppPagesName.USER_EDIT_SLOGAN,
-              },
-            }),
-          ]
-        })
-
-        InfoCard({
-          title: $r('app.string.user_page_information'),
-          items: [
-            new InfoCardItem({
-              title: $r('app.string.user_detail_page_phone'),
-              value: $r('app.string.user_detail_page_coming_soon'),
-            }),
-          ]
-        })
-
-        SettingCard({
-          title: $r('app.string.user_detail_page_security'),
-          revision: this.toggleRevision,
-          items: [
-            {
-              title: $r('app.string.user_detail_page_screen_protect'),
-              description: $r('app.string.user_detail_page_screen_protect_desc'),
-              toggle: {
-                isOn: this.privacyWindow.enabled,
-                action: (next: boolean): void => {
-                  this.toggleScreenProtect(next);
+          SettingCard({
+            title: $r('app.string.user_detail_page_security'),
+            revision: this.toggleRevision,
+            items: [
+              {
+                title: $r('app.string.user_detail_page_screen_protect'),
+                description: $r('app.string.user_detail_page_screen_protect_desc'),
+                toggle: {
+                  isOn: this.privacyWindow.enabled,
+                  action: (next: boolean): void => {
+                    this.toggleScreenProtect(next);
+                  },
                 },
               },
-            },
-            {
-              title: $r('app.string.user_detail_page_app_lock'),
-              description: $r('app.string.user_detail_page_app_lock_desc'),
-              toggle: {
-                isOn: this.appLock.enabled,
-                action: (next: boolean): void => {
-                  this.toggleAppLock(next);
+              {
+                title: $r('app.string.user_detail_page_app_lock'),
+                description: $r('app.string.user_detail_page_app_lock_desc'),
+                toggle: {
+                  isOn: this.appLock.enabled,
+                  action: (next: boolean): void => {
+                    this.toggleAppLock(next);
+                  },
                 },
               },
-            },
-          ]
-        })
+            ]
+          })
 
-        InfoCard({
-          title: $r('app.string.backup_page_title'),
-          items: [
-            new InfoCardItem({
-              title: $r('app.string.user_detail_page_backup_export'),
-              value: '',
-              eventClick: {
-                action: AppPagesName.USER_BACKUP,
-                params: new BackupPageParams(BackupPageMode.EXPORT)
-              },
-            }),
-            new InfoCardItem({
-              title: $r('app.string.user_detail_page_backup_import'),
-              value: '',
-              eventClick: {
-                action: AppPagesName.USER_BACKUP,
-                params: new BackupPageParams(BackupPageMode.IMPORT)
-              },
-            }),
-          ]
-        })
+          InfoCard({
+            title: $r('app.string.backup_page_title'),
+            items: [
+              new InfoCardItem({
+                title: $r('app.string.user_detail_page_backup_export'),
+                value: '',
+                eventClick: {
+                  action: AppPagesName.USER_BACKUP,
+                  params: new BackupPageParams(BackupPageMode.EXPORT)
+                },
+              }),
+              new InfoCardItem({
+                title: $r('app.string.user_detail_page_backup_import'),
+                value: '',
+                eventClick: {
+                  action: AppPagesName.USER_BACKUP,
+                  params: new BackupPageParams(BackupPageMode.IMPORT)
+                },
+              }),
+            ]
+          })
 
-        InfoCard({
-          title: $r('app.string.more'),
-          items: [
-            new InfoCardItem({
-              title: $r('app.string.help_entry'),
-              value: '',
-              eventClick: { action: AppPagesName.HELP },
-            }),
-            new InfoCardItem({
-              title: $r('app.string.user_detail_page_about'),
-              value: $r('app.string.user_detail_page_version', App.version),
-            }),
-            new InfoCardItem({
-              title: $r('app.string.user_detail_page_delete_account'),
-              value: '',
-              eventClick: { action: AppPagesName.USER_DELETE },
-            }),
-          ]
-        })
+          InfoCard({
+            title: $r('app.string.more'),
+            items: [
+              new InfoCardItem({
+                title: $r('app.string.help_entry'),
+                value: '',
+                eventClick: { action: AppPagesName.HELP },
+              }),
+              new InfoCardItem({
+                title: $r('app.string.user_detail_page_about'),
+                value: $r('app.string.user_detail_page_version', App.version),
+              }),
+              new InfoCardItem({
+                title: $r('app.string.user_detail_page_delete_account'),
+                value: '',
+                eventClick: { action: AppPagesName.USER_DELETE },
+              }),
+            ]
+          })
+        }
+        .width('100%')
       }
+      .width('100%')
+      .height('100%')
+      .align(Alignment.Top)
     }
     .backgroundColor($r('sys.color.background_secondary'))
     .title($r('app.string.user_detail_page_name'))
