@@ -236,8 +236,8 @@ export default function totpRuntimeTest(): void {
       ticker.start();
       ticker.stop();
 
+      // 对外可观察的等价证据：没有登记任何定时器（ticking / listenerCount 已随死代码删除）
       expect(source.pending).assertEqual(0);
-      expect(ticker.ticking).assertFalse();
     });
 
     it('unsubscribe_recycles_timer', 0, () => {
@@ -252,7 +252,6 @@ export default function totpRuntimeTest(): void {
       // 退订到 0 个订阅者：定时器立即回收，不留后台空转
       off();
       expect(source.pending).assertEqual(0);
-      expect(ticker.listenerCount).assertEqual(0);
     });
 
     it('stop_during_tick_does_not_resurrect', 0, () => {
@@ -266,8 +265,8 @@ export default function totpRuntimeTest(): void {
       });
       ticker.start();
 
+      // stop 发生在 tick 回调里：末尾的重新登记不能把定时器拉起来
       expect(source.pending).assertEqual(0);
-      expect(ticker.ticking).assertFalse();
     });
 
     it('isolates_listener_exception', 0, () => {
