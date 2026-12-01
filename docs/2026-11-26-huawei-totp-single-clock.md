@@ -161,20 +161,27 @@ UI（ListView / ListItemCard / Detail / Index / Delete）
 
 `applyServerCode(code, issuedAtMs)` 是服务端码的**唯一入口**（兜底请求返回 / 列表刷新带来的码共用）：
 只在「本窗口还没有码」且「`issuedAtMs` 与当前时刻同一窗口」时落地，返回是否真正采用
-（调用方据此决定要不要再发兜底请求）。`config` setter 只在 `period`/`secret` **真变了**时作废
-上述两个序号与当前码（普通刷新不再打断倒计时，修 §1.2-4）。
+（调用方据此决定要不要再发兜底请求）。`issuedAtMs` **必须由发起请求的一方给出**（`Totp.all()` /
+`Totp.create()` 调用前的时刻），不能用响应到达时刻：请求跨过窗口边界时会把上一格的码当本格用。
+`config` setter 只在 `period`/`secret` **真变了**时作废上述两个序号与当前码（普通刷新不再打断倒计时，修 §1.2-4）。
 
 ### 4.5 `models/totp/ItemsRuntime.ets`
 
 - `onTick(nowMs)`：`loginInStack()` 门禁 → 遍历 `_ids` → `refreshIfNeeded` → 汇总 `NEED_SERVER` →
   `fallbackFromServer(targets, issuedAtMs)`。
-- `refresh(runtime, item, nowMs)`：`add` 与 `reload` 共用的「端内算码 + 服务端码补位」，
+- `refresh(runtime, item, nowMs, issuedAtMs)`：`add` 与 `reload` 共用的「端内算码 + 服务端码补位」，
   返回是否还需要发兜底请求（响应里已带回本窗口的码时直接补位，不再多发一次请求）。
+  两个时刻必须分开：`nowMs` 是**响应到达**时刻（决定当前该显示哪一格），
+  `issuedAtMs` 是**请求发起**时刻（决定服务端带回的码属于哪一格）。
+  两者都取 `Clock#now()`（系统真实时间）而不是 `nowMs`：tick 值最多少 1 秒，窗口边界上会算成上一格。
 - `fallbackFromServer`：`SingleFlight<IItem[]>` + 一次 `Totp.all()`，把结果按 id 分发；
   `_fallbackIssuedAt` 记录真正发起请求的时刻（单飞期间的后来者不会改写它）。
 - 失败：`AuthExpiredError` 直接返回（SessionGuard 已跳登录页），其余经 `onError` 上报，
-  并做 **60s 节流**；端内算码恢复（`LOCAL`）时重置节流。
-- `clearAll()`：清运行时映射 + id 顺序（注销链调用）。
+  并做 **60s 节流**。节流的复位点**只有**「兜底请求成功」一处：端内算码成功（`LOCAL`）只说明本地有
+  secret，不代表网络恢复；所有条目共用同一周期，每次窗口翻转都会返回 `LOCAL`，拿它复位会让
+  「混合列表（有 secret + 无 secret）断网」退化成每 30s 弹一条。
+- `clearAll()`：清运行时映射 + id 顺序 + 提示节流，并**换掉 `_fallback` 单飞实例**（注销链调用）。
+  在飞的旧请求返回的 id 全部对不上新账号，不换实例会让新账号首个 tick 的兜底被「共享」掉。
 - 删除 `start/stop/stopAll/resumeAll`（起停已归 `Clock`）。
 
 ### 4.6 UI 与生命周期
@@ -185,7 +192,9 @@ UI（ListView / ListItemCard / Detail / Index / Delete）
 | `components/index/ListView.ets` | 删 `.onAttach/.onDetach` 计时钩子；保留 `virtualScroll` 关闭的既有结论（幽灵行 / 滑出面板旧 id 问题与本次无关） |
 | `components/index/ListItemCard.ets` | `Progress({ value: runtime.remaining, total: runtime.config.period })`，去掉 `DEFAULT_PERIOD` 兜底 |
 | `pages/index/Index.ets` | `aboutToAppear` 接线 `itemsRuntime.onError → Toast`；`onHidden` 不再 `stopAll()`；`openDetail(id)` 传 id |
-| `pages/index/Detail.ets` | `runtime` 由 `ItemsRuntime#get(id)` 取同一实例（默认 `ItemRuntime.empty()` 作首帧占位）；删 `onActive/onInactive` 计时；`@Local itemsRuntime` |
+| `pages/index/Detail.ets` | `runtime` 由 `ItemsRuntime#get(id)` 取同一实例（默认 `ItemRuntime.empty()` 作首帧占位，`@Local` 保证 `onReady` 换实例后能触发刷新）；删 `onActive/onInactive` 计时；`@Local itemsRuntime` |
+| `pages/index/Index.ets`（卡片意图） | 排序态不消费卡片意图；`saveSort()` 成功后补一次 `consumeFormIntent()`（否则要等下一次前后台切换） |
+| `pages/user/Backup.ets` | 导入后刷新同样传请求发起时刻 |
 | `pages/user/Delete.ets` | 清理链加 `itemsRuntime.clearAll()` |
 
 ## 5. 行为变化（用户可见）
@@ -210,7 +219,7 @@ UI（ListView / ListItemCard / Detail / Index / Delete）
 | 单测代码编译（临时复制到 `src/ohosTest`） | `OhosTestCompileArkTS` 通过，临时文件已删 |
 | `SignHap` | 失败：`Signature material verification failed`（签名材料与本机绑定，`build-profile.json5` 未改，属既有环境问题） |
 
-### 6.2 单测（`entry/src/test/TotpRuntime.test.ets`，20 例，已注册进 `List.test.ets`）
+### 6.2 单测（`entry/src/test/TotpRuntime.test.ets`，18 例，已注册进 `List.test.ets`）
 
 - `totp_params`：period 正整数保留 / 脏值（0、负数、小数、NaN、Infinity、缺失）回落 30；
   digits 6~8 / algorithm 大小写与未知值 / `normalizeConfig` 幂等与 secret 缺失语义。
@@ -227,6 +236,9 @@ UI（ListView / ListItemCard / Detail / Index / Delete）
 - [ ] 应用锁锁定、登录页在栈中：不刷新、不提示
 - [ ] 注销账号：列表与「已保护 N 个账号」归零，旧条目不再算码
 - [ ] 飞行模式 + 无 secret 条目：失败提示每 60s 最多一次
+- [ ] 飞行模式 + **混合列表**（1 条无 secret + N 条有 secret）：提示同样是每 60s 最多一次
+      （`LOCAL` 不复位节流；这是本 PR 修过的点，只有混合场景才暴露）
+- [ ] 排序态点服务卡片「扫码添加」→ 保存排序后立即拉起扫码（不再等下一次切前后台）
 - [ ] 手工把某条 `period` 改成 0 / 2.5：不崩、按 30s 走
 
 ### 6.4 性能观测
