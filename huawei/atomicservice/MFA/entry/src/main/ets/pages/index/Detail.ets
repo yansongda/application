@@ -22,6 +22,8 @@ struct Detail {
   // 与列表**同一个**运行时实例（按 id 从 ItemsRuntime 取），不再复制：
   // 历史实现传 `new ItemRuntime(...)` 副本，导致「详情页改了标签/置顶，列表不更新」要靠一次网络刷新才同步，
   // 且明文 secret 在内存里存了两份。占位实例（id 为空）只用于 onReady 之前的首帧。
+  // @Local：`onReady` 会把它整体换成真实实例，不加装饰器就只能靠「onReady 早于首帧」这个隐式顺序
+  @Local
   private runtime: ItemRuntime = ItemRuntime.empty();
   private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
   @Local

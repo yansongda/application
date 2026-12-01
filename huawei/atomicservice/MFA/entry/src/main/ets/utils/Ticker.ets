@@ -48,6 +48,11 @@ export class AlignedTicker {
     this._periodMs = periodMs;
   }
 
+  // 当前系统时间（与调度同源）：供非 tick 路径取「真实现在」，也便于用例注入 FakeTimerSource
+  now(): number {
+    return this._source.now();
+  }
+
   subscribe(listener: (nowMs: number) => void): () => void {
     this._listeners.push(listener);
     // 运行期新增订阅者时补一个定时器（已有定时器时 schedule 会先取消，不会叠加）

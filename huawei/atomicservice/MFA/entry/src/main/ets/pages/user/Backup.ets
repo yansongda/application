@@ -22,6 +22,7 @@ import {
   BackupPageParams
 } from '../../types/Backup';
 import { ItemsRuntime } from '../../models/totp/ItemsRuntime';
+import { Clock } from '../../models/totp/Clock';
 import { FormBridge } from '../../models/form/FormBridge';
 import { Clipboard } from '../../utils/Clipboard';
 import { buildBackupFileName, BackupFile, FilePickOutcome, FilePickResult, FileSaveOutcome } from '../../utils/BackupFile';
@@ -569,9 +570,11 @@ struct BackupPage {
   // 返回是否刷新成功：导入成功但刷新失败时调用方要据此提示用户下拉刷新
   private async reloadItems(): Promise<boolean> {
     try {
+      // 请求发起时刻：服务端带回的验证码属于这一格（不要用响应到达时刻）
+      const issuedAtMs: number = Clock.instance().now();
       const items = await Totp.all();
 
-      this.itemsRuntime.reload(items.values());
+      this.itemsRuntime.reload(items.values(), issuedAtMs);
       this.itemsCount = this.itemsRuntime.ids.length;
 
       const context = this.getUIContext().getHostContext();

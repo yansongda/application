@@ -16,6 +16,8 @@
 // - 时钟只负责「时间」，不负责算码：算码订阅在 `EntryAbility` 里接到 `ItemsRuntime#onTick`；
 // - 退后台后 `nowMs` 保持最后值（页面不可见），回前台 `attach()` 会立即用当前时刻补一次。
 import { AppStorageV2 } from '@kit.ArkUI';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { LogDomain } from '../../App';
 import { AlignedTicker, SystemTimerSource } from '../../utils/Ticker';
 
 @ObservedV2
@@ -50,6 +52,13 @@ export class Clock {
     this._ticker.stop();
   }
 
+  // 非 tick 路径（新增条目 / 列表刷新 / 服务端码落位判定）用的「真实现在」。
+  // 这些场景**不能**用 `nowMs`：它只在 tick 时更新，最多少 1 秒，周期边界上会把码算成上一格，
+  // 或把本格有效的服务端码判成过期。
+  now(): number {
+    return this._ticker.now();
+  }
+
   // 订阅每整秒回调；返回幂等退订函数
   subscribe(listener: (nowMs: number) => void): () => void {
     this._listeners.push(listener);
@@ -73,7 +82,9 @@ export class Clock {
       try {
         listener(nowMs);
       } catch (e) {
-        // 订阅者异常不能打断时钟本身；失败提示由 ItemsRuntime 统一上报
+        // 订阅者异常不能打断时钟本身；失败提示由 ItemsRuntime 统一上报。
+        // 必须留痕：算码链路真出错时（这里是唯一兜底 catch）否则完全查不到原因
+        hilog.warn(LogDomain.MODELS, 'models/clock', 'tick 订阅者异常: %{public}s', JSON.stringify(e));
       }
     }
   }

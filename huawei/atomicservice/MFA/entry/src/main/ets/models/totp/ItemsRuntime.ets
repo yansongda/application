@@ -63,7 +63,6 @@ export class ItemsRuntime {
     }
 
     const needServer: ItemRuntime[] = [];
-    let localOk: boolean = false;
 
     for (const id of this._ids) {
       const runtime: ItemRuntime | undefined = this._runtimes.get(id);
@@ -76,16 +75,13 @@ export class ItemsRuntime {
 
       if (RefreshOutcome.NEED_SERVER === outcome) {
         needServer.push(runtime);
-      } else if (RefreshOutcome.LOCAL === outcome) {
-        localOk = true;
       }
     }
 
-    if (localOk) {
-      // 端内算码恢复后重置提示节流，下次真失败还能立刻提示
-      this._lastErrorAt = 0;
-    }
-
+    // 这里**不能**因「有条目算码成功」就重置失败提示节流：端内算码成功只说明本地有 secret，
+    // 不代表网络恢复。所有条目共用同一周期，每次窗口翻转都会返回 LOCAL，
+    // 一重置就把「断网时 60s 最多一条提示」退化成「每 30s 一条」。
+    // 节流的复位点只有一个：兜底请求成功（见 fallbackFromServer）。
     if (needServer.length > 0) {
       this.fallbackFromServer(needServer, nowMs);
     }
@@ -108,10 +104,11 @@ export class ItemsRuntime {
     this._ids = this._ids.filter((current: string): boolean => current !== item.id).concat(item.id);
 
     // 新增即算码：不能只等下一次 tick，否则新条目最多白 1 秒；
-    // 创建响应里已带回验证码，只有连它都没有时才发兜底请求
-    const nowMs: number = Clock.instance().nowMs;
+    // 创建响应里已带回验证码，只有连它都没有时才发兜底请求。
+    // 用真实现在而不是 tick 值：后者最多少 1 秒，窗口边界上会把码算成上一格
+    const nowMs: number = Clock.instance().now();
 
-    if (this.refresh(runtime, item, nowMs)) {
+    if (this.refresh(runtime, item, nowMs, nowMs)) {
       this.fallbackFromServer([runtime], nowMs);
     }
 
@@ -166,9 +163,11 @@ export class ItemsRuntime {
   //
   // 不用「逐条 delete / add」：那会对 `@Trace _ids` 写 N+1 次，每次都通知列表重建。
   // 这里一次性重建映射与 id 顺序，只写一次 `_ids`（配合 setter 的等值短路，数据没变时零通知）。
-  reload(items: Iterable<IItem>): void {
+  reload(items: Iterable<IItem>, issuedAtMs: number = Clock.instance().now()): void {
     const nextItems: IItem[] = Array.from(items);
-    const nowMs: number = Clock.instance().nowMs;
+    // 两时刻必须分开：`nowMs` 是响应到达时刻（算算当前该显示哪一格的码），
+    // `issuedAtMs` 是请求发起时刻（服务端返回的码属于哪一格）
+    const nowMs: number = Clock.instance().now();
     const nextIds: string[] = [];
     const nextRuntimes: Map<string, ItemRuntime> = new Map();
     const needServer: ItemRuntime[] = [];
@@ -184,7 +183,7 @@ export class ItemsRuntime {
 
         nextRuntimes.set(item.id, runtime);
 
-        if (this.refresh(runtime, item, nowMs)) {
+        if (this.refresh(runtime, item, nowMs, issuedAtMs)) {
           needServer.push(runtime);
         }
 
@@ -200,7 +199,7 @@ export class ItemsRuntime {
 
       nextRuntimes.set(item.id, existing);
 
-      if (this.refresh(existing, item, nowMs)) {
+      if (this.refresh(existing, item, nowMs, issuedAtMs)) {
         needServer.push(existing);
       }
     }
@@ -216,11 +215,11 @@ export class ItemsRuntime {
 
   // 单条目的「端内算码 + 服务端码补位」（add 与 reload 共用）。
   // 返回是否还需要发一次服务端兜底请求。
-  private refresh(runtime: ItemRuntime, item: IItem, nowMs: number): boolean {
+  private refresh(runtime: ItemRuntime, item: IItem, nowMs: number, issuedAtMs: number): boolean {
     const outcome: RefreshOutcome = runtime.refreshIfNeeded(nowMs);
 
     // 本次响应里已带回本窗口的验证码：直接补位，不必再发兜底请求
-    if (runtime.applyServerCode(item.code, nowMs)) {
+    if (runtime.applyServerCode(item.code, issuedAtMs)) {
       return false;
     }
 
@@ -235,6 +234,10 @@ export class ItemsRuntime {
     this._runtimes.clear();
     this._ids = [];
     this._lastErrorAt = 0;
+    // 在飞的兜底请求属于旧账号：换掉单飞实例。否则新账号登录后首个 tick 会「共享」那次旧请求，
+    // 返回的 id 全部对不上 → 本窗口内所有条目无码（要等下一窗口才恢复）
+    this._fallback = new SingleFlight<IItem[]>();
+    this._fallbackIssuedAt = 0;
   }
 
   // 兜底：同一 tick 内需要的条目共用一次 `/totp/all`（单飞），失败只提示一次
@@ -247,6 +250,9 @@ export class ItemsRuntime {
 
       return Totp.all();
     }).then((items: IItem[]): void => {
+      // 请求成功 = 网络恢复：这里是失败提示节流的**唯一**复位点（端内算码成功不算数）
+      this._lastErrorAt = 0;
+
       const codes: Map<string, string> = new Map();
 
       for (const item of items) {

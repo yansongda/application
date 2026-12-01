@@ -1,4 +1,5 @@
 import { ItemsRuntime } from '../../models/totp/ItemsRuntime';
+import { Clock } from '../../models/totp/Clock';
 import {
   AdvancedDialogV2Button,
   AlertDialogV2,
@@ -89,6 +90,13 @@ export struct Index {
     }
 
     this.listState = ListViewStatePrefs.restore(context);
+  }
+
+  aboutToDisappear(): void {
+    // `ItemsRuntime` 是 app 级单例，比页面活得久：页面销毁时必须把 Toast 闭包换成 no-op，
+    // 否则会一直持有已销毁页面（的 UIContext）引用
+    this.itemsRuntime.onError = (): void => {
+    };
   }
 
   build() {
@@ -493,6 +501,10 @@ export struct Index {
 
       this.isSortMode = false;
       this.syncCards();
+
+      // 排序态挂起的卡片意图在这里补消费：onActive 与 @Monitor 两条路径在排序态都早退，
+      // 不补的话要等到下一次前后台切换（或 5 分钟 TTL 后静默丢弃），表现为「点了卡片没反应」
+      this.consumeFormIntent();
     } catch (e) {
       hilog.warn(LogDomain.PAGES, AppPagesName.INDEX, '排序失败: %{public}s', JSON.stringify(e));
 
@@ -540,9 +552,11 @@ export struct Index {
       }
 
       try {
+        // 请求发起时刻：服务端带回的验证码属于这一格，跨窗口边界的迟到结果要被丢弃
+        const issuedAtMs: number = Clock.instance().now();
         const items = await Totp.all();
 
-        this.itemsRuntime.reload(items.values());
+        this.itemsRuntime.reload(items.values(), issuedAtMs);
 
         // 数据变了，已失效的筛选（标签被删、置顶被取消）要一并回写，否则下次启动会再加载一遍；
         // 分组不再失效：没有标签时所有条目归入「未分类」
