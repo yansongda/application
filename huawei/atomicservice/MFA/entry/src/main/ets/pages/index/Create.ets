@@ -4,16 +4,17 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppPagesName, LogDomain } from '../../App';
 import { Toast } from '../../utils/PromptAction';
 import { Totp } from '../../api/Totp';
-import { Secret } from '@yansongda/otp';
+import { OtpAuthParams, OTPAuthURI, OtpType, Secret } from '@yansongda/otp';
+import { ALGORITHM_NAMES, MAX_DIGITS, MIN_DIGITS, normalizeAlgorithm } from '../../utils/Totp';
 import { Header } from '../../components/Header';
 import { Store } from '../../utils/Store';
 
-// 摘要算法下拉选项：与后端 Totp::algorithm() 可接受值一致
-const ALGORITHM_OPTIONS: SelectOption[] = [
-  { value: 'SHA1' },
-  { value: 'SHA256' },
-  { value: 'SHA512' }
-];
+// 摘要算法下拉选项：合法域的唯一来源是 utils/Totp.ets（与 normalizeAlgorithm 同一份清单）
+const ALGORITHM_OPTIONS: SelectOption[] = ALGORITHM_NAMES.map((name: string): SelectOption => {
+  const option: SelectOption = { value: name };
+
+  return option;
+});
 
 @Builder
 export function builder() {
@@ -164,7 +165,7 @@ struct Index {
 
               const digits = Number(this.digits);
 
-              if (!Number.isInteger(digits) || digits < 6 || digits > 8) {
+              if (!Number.isInteger(digits) || digits < MIN_DIGITS || digits > MAX_DIGITS) {
                 Toast.show({ message: $r('app.string.index_create_page_digits_error') });
 
                 return;
@@ -187,10 +188,31 @@ struct Index {
                 return;
               }
 
-              const label = `${encodeURIComponent(this.issuer)}:${encodeURIComponent(this.username)}`;
-              const uri =
-                `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(
-                  this.issuer)}&period=${period}&digits=${digits}&algorithm=${algorithm}`;
+              // URI 只由库的 build 生成（与扫码路径的 OTPAuthURI.parse/build 同一份实现）。
+              // 手拼字符串不受「label 分隔符 / 百分号编码 / 参数顺序」的规范化保证，
+              // 产出的二维码可能无法再被导入（#219 修的正是这类问题）。
+              let uri: string;
+
+              try {
+                const params: OtpAuthParams = {
+                  type: OtpType.TOTP,
+                  secret: secret,
+                  algorithm: normalizeAlgorithm(algorithm),
+                  digits: digits,
+                  period: period,
+                  issuer: this.issuer,
+                  account: this.username,
+                };
+
+                uri = OTPAuthURI.build(params);
+              } catch (e) {
+                hilog.warn(LogDomain.PAGES, AppPagesName.INDEX_CREATE, '生成 otpauth 链接失败: %{public}s',
+                  JSON.stringify(e));
+
+                Toast.show({ message: $r('app.string.index_create_page_info_error') });
+
+                return;
+              }
 
               hilog.info(LogDomain.PAGES, AppPagesName.INDEX_CREATE, '新建: %{private}s', uri);
 

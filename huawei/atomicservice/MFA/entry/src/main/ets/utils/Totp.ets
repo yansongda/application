@@ -24,6 +24,13 @@ export const DEFAULT_PERIOD: number = 30;
 export const DEFAULT_DIGITS: number = 6;
 export const DEFAULT_ALGORITHM: OtpAlgorithm = OtpAlgorithm.SHA1;
 
+// ── 合法域（唯一来源）──
+// 创建页的下拉选项、输入校验与下面的 `normalize*` 必须共用这一份：
+// 分成两份的后果是「下拉里能选 SHA512，但脏值回落成 SHA1」这种静默错算。
+export const ALGORITHM_NAMES: string[] = ['SHA1', 'SHA256', 'SHA512'];
+export const MIN_DIGITS: number = 6;
+export const MAX_DIGITS: number = 8;
+
 // 与后端 Totp::period() 一致：仅正整数秒合法
 export function normalizePeriod(period: number | undefined): number {
   if ('number' === typeof period && Number.isFinite(period) && Number.isInteger(period) && period > 0) {
@@ -35,7 +42,7 @@ export function normalizePeriod(period: number | undefined): number {
 
 // 与后端 Totp::digits() 一致：仅 6~8 位合法，其余按默认值算码
 export function normalizeDigits(digits: number | undefined): number {
-  if ('number' === typeof digits && Number.isInteger(digits) && digits >= 6 && digits <= 8) {
+  if ('number' === typeof digits && Number.isInteger(digits) && digits >= MIN_DIGITS && digits <= MAX_DIGITS) {
     return digits;
   }
 
