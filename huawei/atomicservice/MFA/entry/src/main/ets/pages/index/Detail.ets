@@ -12,6 +12,7 @@ import { collectTags } from '../../utils/ItemFilter';
 import { Toast } from '../../utils/PromptAction';
 import { stringOf } from '../../utils/Resource';
 import { Store } from '../../utils/Store';
+import { navPages } from '../../utils/NavState';
 
 @Builder
 export function builder() {
@@ -26,7 +27,7 @@ struct ItemDetailPage {
   // @Local：`onReady` 会把它整体换成真实实例，不加装饰器就只能靠「onReady 早于首帧」这个隐式顺序
   @Local
   private runtime: ItemRuntime = ItemRuntime.empty();
-  private pages: NavPathStack = Store.navPathStack();
+  private pages: NavPathStack = navPages();
   @Local
   private itemsRuntime: ItemsRuntime = Store.itemsRuntime();
 

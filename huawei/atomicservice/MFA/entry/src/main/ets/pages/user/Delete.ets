@@ -10,6 +10,7 @@ import { SecuritySync } from '../../models/security/Sync';
 import { FormBridge } from '../../models/form/FormBridge';
 import { hostContext } from '../../utils/Context';
 import { Store } from '../../utils/Store';
+import { navPages } from '../../utils/NavState';
 
 @Builder
 export function builder() {
@@ -20,7 +21,7 @@ export function builder() {
 struct DeletePage {
   @Local
   private isChecked: boolean = false;
-  private pages: NavPathStack = Store.navPathStack();
+  private pages: NavPathStack = navPages();
   private user: User = Store.user();
   // 注销账号后必须清空：运行时里持有全部条目的**明文 secret**，且列表刷新回调仍能触发算码
   private itemsRuntime: ItemsRuntime = Store.itemsRuntime();

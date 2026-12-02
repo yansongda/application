@@ -7,14 +7,14 @@
 // 收敛后页面/组件只表达「要哪个单例」，不再关心存储类型与默认构造。
 //
 // 约定：
-// - 本文件只提供**进程级单例的读取入口**，不放业务逻辑；
+// - 本文件只提供**模型单例的读取入口**（导航栈见 `utils/NavState.ets`，UIContext 与宿主 Context
+//   见 `utils/Context.ets`），不放业务逻辑；
 // - 模型不得反向 import 本文件（本文件 import 模型），否则会形成环。
-import { AppStorageV2, PersistenceV2, UIContext } from '@kit.ArkUI';
+import { AppStorageV2, PersistenceV2 } from '@kit.ArkUI';
 import { Authorization } from '../models/Auth';
 import { FormIntent } from '../models/form/FormIntent';
 import { ItemsRuntime } from '../models/totp/ItemsRuntime';
 import { User } from '../models/User';
-import { navPages } from './NavState';
 
 export class Store {
   // ── 持久化单例（PersistenceV2：JSON 落盘，冷启动恢复）──
@@ -41,18 +41,4 @@ export class Store {
     return AppStorageV2.connect(FormIntent, () => new FormIntent())!;
   }
 
-  // 主窗口 UIContext：由 EntryAbility.onWindowStageCreate 注册一次，
-  // 早于注册的调用方（弹窗门面）读不到时按 undefined 处理
-  static bindUIContext(ui: UIContext): void {
-    AppStorageV2.connect(UIContext, () => ui);
-  }
-
-  static uiContext(): UIContext | undefined {
-    return AppStorageV2.connect(UIContext);
-  }
-
-  // 导航栈（唯一真相源在 utils/NavState，这里只是给页面用的别名，避免页面各自 connect）
-  static navPathStack(): NavPathStack {
-    return navPages();
-  }
 }

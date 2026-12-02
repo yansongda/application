@@ -7,7 +7,7 @@ import { Totp } from '../../api/Totp';
 import { OtpAuthParams, OTPAuthURI, OtpType, Secret } from '@yansongda/otp';
 import { ALGORITHM_NAMES, MAX_DIGITS, MIN_DIGITS, normalizeAlgorithm } from '../../utils/Totp';
 import { Header } from '../../components/Header';
-import { Store } from '../../utils/Store';
+import { navPages } from '../../utils/NavState';
 
 // 摘要算法下拉选项：合法域的唯一来源是 utils/Totp.ets（与 normalizeAlgorithm 同一份清单）
 const ALGORITHM_OPTIONS: SelectOption[] = ALGORITHM_NAMES.map((name: string): SelectOption => {
@@ -37,7 +37,7 @@ struct CreatePage {
   private secret?: string = undefined;
   @Local
   private secretError?: ResourceStr = '';
-  private pages: NavPathStack = Store.navPathStack();
+  private pages: NavPathStack = navPages();
 
   build() {
     NavDestination() {

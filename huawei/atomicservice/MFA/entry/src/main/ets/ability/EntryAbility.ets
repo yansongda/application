@@ -9,7 +9,7 @@ import { Clock } from '../models/totp/Clock';
 import { bindClockPort } from '../models/totp/ClockPort';
 import { Totp } from '../api/Totp';
 import { IItem } from '../types/Item';
-import { loginInStack } from '../utils/NavState';
+import { loginInStack, navPages } from '../utils/NavState';
 import { FormIntent } from '../models/form/FormIntent';
 import { FormRoute } from '../models/form/FormRoute';
 import { MainTheme } from '../themes/Main';
@@ -19,6 +19,7 @@ import { SecuritySync } from '../models/security/Sync';
 import { configureHttp } from '../utils/Http';
 import { SessionGuard } from '../utils/SessionGuard';
 import { Store } from '../utils/Store';
+import { bindUIContext } from '../utils/Context';
 import { State } from '../types/Session';
 
 export default class EntryAbility extends UIAbility {
@@ -80,13 +81,13 @@ export default class EntryAbility extends UIAbility {
         return;
       }
 
-      // 单例提前建立（全球单例契约见 utils/Store.ets）：页面装配前先把手持状态连上
+      // 单例提前建立（单例契约见 utils/Store.ets）：页面装配前先把手持状态连上
       Store.authorization();
       Store.user();
 
       try {
-        Store.bindUIContext(windowStage.getMainWindowSync().getUIContext());
-        Store.navPathStack();
+        bindUIContext(windowStage.getMainWindowSync().getUIContext());
+        navPages();
       } catch (error) {
         hilog.error(LogDomain.ABILITY, 'ability/EntryAbility', '存储基础应用运行数据失败. Cause: %{public}s',
           JSON.stringify(error));

@@ -6,6 +6,7 @@ import { User as UserApi } from '../../../api/User';
 import { User } from '../../../models/User';
 import { IInfoCardJumpResult } from '../../../components/InfoCard';
 import { Store } from '../../../utils/Store';
+import { navPages } from '../../../utils/NavState';
 
 @Builder
 export function builder() {
@@ -19,7 +20,7 @@ struct SloganPage {
   private isFocused: boolean = false;
   @Local
   private slogan: string = '';
-  private pages: NavPathStack = Store.navPathStack();
+  private pages: NavPathStack = navPages();
   private user: User = Store.user();
 
   aboutToAppear(): void {

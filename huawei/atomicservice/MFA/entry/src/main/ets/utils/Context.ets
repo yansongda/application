@@ -6,9 +6,19 @@
 // 拿不到 Context 属于极早期（页面 UIContext 还没挂上宿主）或预览器场景，
 // 能力调用跳过即可，不应中断业务分支（弹窗 / preferences / 文件通道都会各自降级）。
 import { common } from '@kit.AbilityKit';
-import { UIContext } from '@kit.ArkUI';
+import { AppStorageV2, UIContext } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { LogDomain } from '../App';
+
+// 主窗口 UIContext：由 EntryAbility.onWindowStageCreate 注册一次；
+// 早于注册的调用方（弹窗门面）读到 undefined 时按「跳过本次弹窗」处理
+export function bindUIContext(ui: UIContext): void {
+  AppStorageV2.connect(UIContext, () => ui);
+}
+
+export function uiContext(): UIContext | undefined {
+  return AppStorageV2.connect(UIContext);
+}
 
 // tag 只用于日志定位：传当前调用点的语义名（如 'toggle_screen_protect'），便于排查
 export function hostContext(ui: UIContext, tag: string): common.Context | undefined {

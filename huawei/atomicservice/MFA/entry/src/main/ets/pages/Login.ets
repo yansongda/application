@@ -15,6 +15,7 @@ import { LoadingLease } from '../utils/dialog/WindowCoordinator';
 import { topPageName } from '../utils/NavState';
 import { hostContext } from '../utils/Context';
 import { Store } from '../utils/Store';
+import { navPages } from '../utils/NavState';
 
 @Builder
 export function builder() {
@@ -23,7 +24,7 @@ export function builder() {
 
 @ComponentV2
 struct LoginPage {
-  private pages: NavPathStack = Store.navPathStack();
+  private pages: NavPathStack = navPages();
   private authorization: Authorization = Store.authorization();
   private user: User = Store.user();
   @Local

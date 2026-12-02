@@ -3,7 +3,7 @@ import { Totp } from '../../api/Totp';
 import { IInfoCardJumpResult } from '../../components/InfoCard';
 import { TagParams } from '../../types/Tag';
 import { Toast } from '../../utils/PromptAction';
-import { Store } from '../../utils/Store';
+import { navPages } from '../../utils/NavState';
 
 class TagChip {
   value: string;
@@ -28,7 +28,7 @@ struct TagPage {
   private draft: string = '';
   @Local
   private saving: boolean = false;
-  private pages: NavPathStack = Store.navPathStack();
+  private pages: NavPathStack = navPages();
   private itemId: string = '';
   @Local
   private suggestions: string[] = [];

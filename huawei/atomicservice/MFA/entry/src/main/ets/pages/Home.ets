@@ -6,6 +6,7 @@ import { LockScreen } from '../components/LockScreen';
 import { SessionGuard } from '../utils/SessionGuard';
 import { State } from '../types/Session';
 import { Store } from '../utils/Store';
+import { navPages } from '../utils/NavState';
 
 @Entry
 @ComponentV2
@@ -14,7 +15,7 @@ struct HomePage {
   private authorization: Authorization = Store.authorization();
   @Local
   private appLock: AppLock = AppLock.instance();
-  private pages: NavPathStack = Store.navPathStack();
+  private pages: NavPathStack = navPages();
 
   onPageShow(): void {
     hilog.info(LogDomain.PAGES, AppPagesName.HOME, '页面显示');

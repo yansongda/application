@@ -18,7 +18,7 @@ import { PromptAction as OhosPromptAction } from '@ohos.arkui.UIContext';
 import promptAction from '@ohos.promptAction';
 import { AuthExpiredError, errorMessage, toError } from './Errors';
 import { loginInStack } from './NavState';
-import { Store } from './Store';
+import { uiContext } from './Context';
 import {
   LoadingLease,
   TimerPort,
@@ -52,7 +52,7 @@ class PromptAction {
   // 现在改为「记日志 + 跳过本次弹窗」——弹窗缺失是可接受的降级，流程中断不是。
   static get action(): OhosPromptAction | undefined {
     if ('undefined' === typeof PromptAction._action) {
-      const context: UIContext | undefined = Store.uiContext();
+      const context: UIContext | undefined = uiContext();
 
       if ('undefined' === typeof context) {
         hilog.error(LogDomain.UTILS, 'utils/prompt_action', 'UIContext 尚未注册，跳过本次弹窗');

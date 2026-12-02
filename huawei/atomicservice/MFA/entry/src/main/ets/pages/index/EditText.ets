@@ -8,6 +8,7 @@ import { EditTextParams } from '../../types/EditText';
 import { Toast } from '../../utils/PromptAction';
 import { stringOf } from '../../utils/Resource';
 import { Store } from '../../utils/Store';
+import { navPages } from '../../utils/NavState';
 
 @Builder
 export function builder() {
@@ -26,7 +27,7 @@ struct EditTextPage {
   @Local
   private draft: string = '';
   private isIssuer: boolean = true;
-  private pages: NavPathStack = Store.navPathStack();
+  private pages: NavPathStack = navPages();
   private runtime: ItemRuntime | undefined = undefined;
 
   aboutToAppear(): void {

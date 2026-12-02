@@ -34,6 +34,7 @@ import { LoadingLease } from '../../utils/dialog/WindowCoordinator';
 import { SessionGuard } from '../../utils/SessionGuard';
 import { hostContext } from '../../utils/Context';
 import { Store } from '../../utils/Store';
+import { navPages } from '../../utils/NavState';
 
 @Builder
 export function builder() {
@@ -63,7 +64,7 @@ export struct IndexPage {
   @Local
   private user: User = Store.user();
   private swipeActionId?: string;
-  private pages: NavPathStack = Store.navPathStack();
+  private pages: NavPathStack = navPages();
   // 卡片意图（点卡快捷入口）：EntryAbility 写入，@Monitor 感知；必须带 @Local 才能被 @Monitor 监听到变化
   @Local private formIntent: FormIntent = Store.formIntent();
   // 意图消费门禁：未登录 / 应用锁锁定 / 页面未激活时保留 pending，条件满足后重试

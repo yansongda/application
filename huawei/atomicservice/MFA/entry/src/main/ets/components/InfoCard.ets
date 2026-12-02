@@ -1,5 +1,5 @@
 import { Header } from './Header';
-import { Store } from '../utils/Store';
+import { navPages } from '../utils/NavState';
 
 @ComponentV2
 export struct InfoCard {
@@ -7,7 +7,7 @@ export struct InfoCard {
   items: InfoCardItem[];
   @Param
   title?: ResourceStr = undefined;
-  private pages: NavPathStack = Store.navPathStack();
+  private pages: NavPathStack = navPages();
 
   build() {
     Column({ space: $r('app.integer.column_space_smaller') }) {
