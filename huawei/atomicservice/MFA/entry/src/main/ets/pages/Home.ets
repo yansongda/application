@@ -1,21 +1,20 @@
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { AppStorageV2, PersistenceV2 } from '@kit.ArkUI';
 import { Authorization } from '../models/Auth';
 import { AppLock } from '../models/security/AppLock';
 import { AppPagesName, LogDomain } from '../App';
 import { LockScreen } from '../components/LockScreen';
 import { SessionGuard } from '../utils/SessionGuard';
 import { State } from '../types/Session';
+import { Store } from '../utils/Store';
 
 @Entry
 @ComponentV2
 struct Home {
   @Local
-  private authorization: Authorization =
-    PersistenceV2.globalConnect({ type: Authorization, defaultCreator: () => new Authorization() })!;
+  private authorization: Authorization = Store.authorization();
   @Local
   private appLock: AppLock = AppLock.instance();
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
+  private pages: NavPathStack = Store.navPathStack();
 
   onPageShow(): void {
     hilog.info(LogDomain.PAGES, AppPagesName.HOME, '页面显示');

@@ -1,6 +1,6 @@
 import { AbilityConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { AppStorageV2, PersistenceV2, ThemeControl, UIContext, window } from '@kit.ArkUI';
+import { ThemeControl, window } from '@kit.ArkUI';
 import { Authorization } from '../models/Auth';
 import { LogDomain } from '../App';
 import { User } from '../models/User';
@@ -18,6 +18,7 @@ import { PrivacyWindow } from '../models/security/PrivacyWindow';
 import { SecuritySync } from '../models/security/Sync';
 import { configureHttp } from '../utils/Http';
 import { SessionGuard } from '../utils/SessionGuard';
+import { Store } from '../utils/Store';
 import { State } from '../types/Session';
 
 export default class EntryAbility extends UIAbility {
@@ -32,8 +33,7 @@ export default class EntryAbility extends UIAbility {
     // 网络层只负责发现认证失效并通过回调通知；token 也从这里注入，Http 不再 import 模型/UI
     configureHttp({
       token: (): string | undefined => {
-        const authorization: Authorization =
-          PersistenceV2.globalConnect({ type: Authorization, defaultCreator: () => new Authorization() })!;
+        const authorization: Authorization = Store.authorization();
 
         return authorization.accessToken;
       },
@@ -55,7 +55,7 @@ export default class EntryAbility extends UIAbility {
       return;
     }
 
-    const shared: FormIntent = AppStorageV2.connect(FormIntent, () => new FormIntent())!;
+    const shared: FormIntent = Store.formIntent();
 
     shared.route = route;
     shared.createdAt = Date.now();
@@ -80,12 +80,13 @@ export default class EntryAbility extends UIAbility {
         return;
       }
 
-      PersistenceV2.globalConnect({ type: Authorization, defaultCreator: () => new Authorization() });
-      PersistenceV2.globalConnect({ type: User, defaultCreator: () => new User() })
+      // 单例提前建立（全球单例契约见 utils/Store.ets）：页面装配前先把手持状态连上
+      Store.authorization();
+      Store.user();
 
       try {
-        AppStorageV2.connect(UIContext, () => windowStage.getMainWindowSync().getUIContext());
-        AppStorageV2.connect(NavPathStack, () => new NavPathStack());
+        Store.bindUIContext(windowStage.getMainWindowSync().getUIContext());
+        Store.navPathStack();
       } catch (error) {
         hilog.error(LogDomain.ABILITY, 'ability/EntryAbility', '存储基础应用运行数据失败. Cause: %{public}s',
           JSON.stringify(error));
@@ -119,7 +120,7 @@ export default class EntryAbility extends UIAbility {
 
     bindClockPort(clock);
 
-    const runtime: ItemsRuntime = AppStorageV2.connect(ItemsRuntime, () => new ItemsRuntime())!;
+    const runtime: ItemsRuntime = Store.itemsRuntime();
 
     runtime.gate = (): boolean => !loginInStack();
     runtime.fetchItems = (): Promise<IItem[]> => Totp.all();

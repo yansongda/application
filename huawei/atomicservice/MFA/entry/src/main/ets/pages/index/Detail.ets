@@ -1,4 +1,4 @@
-import { AppStorageV2, LoadingDialogV2 } from '@kit.ArkUI';
+import { LoadingDialogV2 } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { ItemRuntime } from '../../models/totp/ItemRuntime';
 import { ItemsRuntime } from '../../models/totp/ItemsRuntime';
@@ -11,6 +11,7 @@ import { Clipboard } from '../../utils/Clipboard';
 import { collectTags } from '../../utils/ItemFilter';
 import { Toast } from '../../utils/PromptAction';
 import { stringOf } from '../../utils/Resource';
+import { Store } from '../../utils/Store';
 
 @Builder
 export function builder() {
@@ -25,9 +26,9 @@ struct Detail {
   // @Local：`onReady` 会把它整体换成真实实例，不加装饰器就只能靠「onReady 早于首帧」这个隐式顺序
   @Local
   private runtime: ItemRuntime = ItemRuntime.empty();
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
+  private pages: NavPathStack = Store.navPathStack();
   @Local
-  private itemsRuntime: ItemsRuntime = AppStorageV2.connect(ItemsRuntime, () => new ItemsRuntime())!;
+  private itemsRuntime: ItemsRuntime = Store.itemsRuntime();
 
   build() {
     NavDestination() {

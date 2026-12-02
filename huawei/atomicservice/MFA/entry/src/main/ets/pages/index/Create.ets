@@ -1,4 +1,4 @@
-import { AppStorageV2, LoadingDialogV2 } from '@kit.ArkUI';
+import { LoadingDialogV2 } from '@kit.ArkUI';
 import { InputCard, InputCardItem } from '../../components/InputCard';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppPagesName, LogDomain } from '../../App';
@@ -6,6 +6,7 @@ import { Toast } from '../../utils/PromptAction';
 import { Totp } from '../../api/Totp';
 import { Secret } from '@yansongda/otp';
 import { Header } from '../../components/Header';
+import { Store } from '../../utils/Store';
 
 // 摘要算法下拉选项：与后端 Totp::algorithm() 可接受值一致
 const ALGORITHM_OPTIONS: SelectOption[] = [
@@ -35,7 +36,7 @@ struct Index {
   private secret?: string = undefined;
   @Local
   private secretError?: ResourceStr = '';
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
+  private pages: NavPathStack = Store.navPathStack();
 
   build() {
     NavDestination() {

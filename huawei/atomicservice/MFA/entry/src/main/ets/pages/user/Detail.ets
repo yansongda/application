@@ -1,5 +1,5 @@
 import { authentication } from '@kit.AccountKit';
-import { AdvancedDialogV2Button, AlertDialogV2, AppStorageV2, LoadingDialogV2, PersistenceV2 } from '@kit.ArkUI';
+import { AdvancedDialogV2Button, AlertDialogV2, LoadingDialogV2 } from '@kit.ArkUI';
 import { InfoCard, InfoCardItem } from '../../components/InfoCard';
 import { SettingCard } from '../../components/SettingCard';
 import { User } from '../../models/User';
@@ -14,6 +14,7 @@ import { User as UserApi } from '../../api/User';
 import { App, AppPagesName, LogDomain } from '../../App';
 import { displayOr } from '../../utils/Display';
 import { BackupPageMode, BackupPageParams } from '../../types/Backup';
+import { Store } from '../../utils/Store';
 
 @Builder
 export function builder() {
@@ -23,10 +24,9 @@ export function builder() {
 @ComponentV2
 struct Detail {
   @Local
-  private user: User =
-    PersistenceV2.globalConnect({ type: User, defaultCreator: () => new User() })!;
+  private user: User = Store.user();
   @Local
-  private itemsRuntime: ItemsRuntime = AppStorageV2.connect(ItemsRuntime, () => new ItemsRuntime())!;
+  private itemsRuntime: ItemsRuntime = Store.itemsRuntime();
   @Local
   private privacyWindow: PrivacyWindow = PrivacyWindow.instance();
   @Local

@@ -2,7 +2,7 @@
 // - 导出：POST /api/v1/backup/export → 信封 JSON → 复制 / 保存为 .mfa 文件
 // - 导入：粘贴 / 文件 / 手动文本 → 预检信封 → POST /api/v1/backup/import（批量写入，不去重）
 // 口令只存在于页面内存：onHidden 立即清空，不写 preferences、不进日志。
-import { AppStorageV2, LoadingDialogV2 } from '@kit.ArkUI';
+import { LoadingDialogV2 } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppPagesName, LogDomain } from '../../App';
 import { Totp } from '../../api/Totp';
@@ -29,6 +29,7 @@ import { buildBackupFileName, BackupFile, FilePickOutcome, FilePickResult, FileS
 import { Dialog, Toast } from '../../utils/PromptAction';
 import { LoadingLease } from '../../utils/dialog/WindowCoordinator';
 import { AuthExpiredError, HttpError, toError } from '../../utils/Errors';
+import { Store } from '../../utils/Store';
 
 @Builder
 export function builder() {
@@ -66,7 +67,7 @@ struct BackupPage {
   private exportFileName: string = '';
   private importEnvelope: BackupEnvelope | undefined = undefined;
   private busy: boolean = false;
-  private itemsRuntime: ItemsRuntime = AppStorageV2.connect(ItemsRuntime, () => new ItemsRuntime())!;
+  private itemsRuntime: ItemsRuntime = Store.itemsRuntime();
 
   build() {
     NavDestination() {

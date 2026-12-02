@@ -12,12 +12,12 @@
 //
 // 运行态（`AppLock.locked`、退后台临时遮挡）**永不参与同步**，服务端只保存用户意愿值。
 import { Context } from '@kit.AbilityKit';
-import { PersistenceV2 } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { LogDomain } from '../../App';
 import { User as UserApi } from '../../api/User';
 import { Authorization } from '../Auth';
 import { SingleFlight } from '../../utils/SingleFlight';
+import { Store } from '../../utils/Store';
 import { IMfaConfigSecurity } from '../../types/User';
 import { KEY_SECURITY_DIRTY, Prefs, PrefsInstance } from '../../utils/Prefs';
 import { AppLock } from './AppLock';
@@ -25,8 +25,8 @@ import { PrivacyWindow } from './PrivacyWindow';
 
 const TAG: string = 'models/security';
 
-const authorization =
-  (): Authorization => PersistenceV2.globalConnect({ type: Authorization, defaultCreator: () => new Authorization() })!;
+// 登录态读取统一走 `Store`（单例「类 + defaultCreator」契约只在 utils/Store.ets 维护）
+const authorization = (): Authorization => Store.authorization();
 
 // 未登录（首次使用 / 注销后 / refresh 失败）时不发请求：无意义，且 401 会经 http 拦截器把用户踢回登录页
 const hasAccessToken = (): boolean => 'undefined' !== typeof authorization().accessToken;

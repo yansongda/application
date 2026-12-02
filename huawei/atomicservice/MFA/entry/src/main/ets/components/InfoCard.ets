@@ -1,5 +1,5 @@
-import { AppStorageV2 } from '@kit.ArkUI';
 import { Header } from './Header';
+import { Store } from '../utils/Store';
 
 @ComponentV2
 export struct InfoCard {
@@ -7,7 +7,7 @@ export struct InfoCard {
   items: InfoCardItem[];
   @Param
   title?: ResourceStr = undefined;
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
+  private pages: NavPathStack = Store.navPathStack();
 
   build() {
     Column({ space: $r('app.integer.column_space_smaller') }) {

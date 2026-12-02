@@ -1,4 +1,4 @@
-import { AppStorageV2, KeyboardAvoidMode, LoadingDialogV2 } from '@kit.ArkUI';
+import { KeyboardAvoidMode, LoadingDialogV2 } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { Totp } from '../../api/Totp';
 import { AppPagesName, LogDomain } from '../../App';
@@ -6,6 +6,7 @@ import { IInfoCardJumpResult } from '../../components/InfoCard';
 import { ItemRuntime } from '../../models/totp/ItemRuntime';
 import { Toast } from '../../utils/PromptAction';
 import { stringOf } from '../../utils/Resource';
+import { Store } from '../../utils/Store';
 
 // 编辑页路由参数：显式携带编辑模式，避免依赖路由名推断导致误写字段
 export class EditTextParams {
@@ -32,7 +33,7 @@ struct EditText {
   @Local
   private draft: string = '';
   private isIssuer: boolean = true;
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
+  private pages: NavPathStack = Store.navPathStack();
   private runtime: ItemRuntime | undefined = undefined;
 
   aboutToAppear(): void {

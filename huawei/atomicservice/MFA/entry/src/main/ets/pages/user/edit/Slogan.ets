@@ -1,10 +1,11 @@
 import { Toast } from '../../../utils/PromptAction';
-import { AppStorageV2, KeyboardAvoidMode, LoadingDialogV2, PersistenceV2 } from '@kit.ArkUI';
+import { KeyboardAvoidMode, LoadingDialogV2 } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppPagesName, LogDomain } from '../../../App';
 import { User as UserApi } from '../../../api/User';
 import { User } from '../../../models/User';
 import { IInfoCardJumpResult } from '../../../components/InfoCard';
+import { Store } from '../../../utils/Store';
 
 @Builder
 export function builder() {
@@ -17,9 +18,8 @@ struct Slogan {
   private title: Resource | undefined = $r('app.string.user_detail_edit_slogan_page_title');
   @Local
   private slogan: string = '';
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
-  private user: User =
-    PersistenceV2.globalConnect({ type: User, defaultCreator: () => new User() })!;
+  private pages: NavPathStack = Store.navPathStack();
+  private user: User = Store.user();
 
   aboutToAppear(): void {
     this.getUIContext().setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);

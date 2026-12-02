@@ -3,11 +3,12 @@ import { Config, User } from '../../models/User';
 import { Authorization } from '../../models/Auth';
 import { Toast } from '../../utils/PromptAction';
 import { SessionGuard } from '../../utils/SessionGuard';
-import { AppStorageV2, LoadingDialogV2, PersistenceV2 } from '@kit.ArkUI';
+import { LoadingDialogV2 } from '@kit.ArkUI';
 import { ListViewStatePrefs } from '../../models/totp/ListViewStatePrefs';
 import { ItemsRuntime } from '../../models/totp/ItemsRuntime';
 import { SecuritySync } from '../../models/security/Sync';
 import { FormBridge } from '../../models/form/FormBridge';
+import { Store } from '../../utils/Store';
 
 @Builder
 export function builder() {
@@ -18,13 +19,11 @@ export function builder() {
 struct Delete {
   @Local
   private isChecked: boolean = false;
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
-  private user: User =
-    PersistenceV2.globalConnect({ type: User, defaultCreator: () => new User() })!;
+  private pages: NavPathStack = Store.navPathStack();
+  private user: User = Store.user();
   // 注销账号后必须清空：运行时里持有全部条目的**明文 secret**，且列表刷新回调仍能触发算码
-  private itemsRuntime: ItemsRuntime = AppStorageV2.connect(ItemsRuntime, () => new ItemsRuntime())!;
-  private authorization: Authorization =
-    PersistenceV2.globalConnect({ type: Authorization, defaultCreator: () => new Authorization() })!;
+  private itemsRuntime: ItemsRuntime = Store.itemsRuntime();
+  private authorization: Authorization = Store.authorization();
 
   build() {
     NavDestination() {

@@ -1,9 +1,7 @@
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppPagesName, LogDomain } from '../App';
 import { Authorization } from '../models/Auth';
-import {
-  AdvancedDialogV2Button, AlertDialogV2, AppStorageV2, LoadingDialogV2, PersistenceV2
-} from '@kit.ArkUI';
+import { AdvancedDialogV2Button, AlertDialogV2, LoadingDialogV2 } from '@kit.ArkUI';
 import { Dialog } from '../utils/PromptAction';
 import { User } from '../models/User';
 import { User as UserApi } from '../api/User';
@@ -15,6 +13,7 @@ import { SessionGuard } from '../utils/SessionGuard';
 import { SingleFlight } from '../utils/SingleFlight';
 import { LoadingLease } from '../utils/dialog/WindowCoordinator';
 import { topPageName } from '../utils/NavState';
+import { Store } from '../utils/Store';
 
 @Builder
 export function builder() {
@@ -23,11 +22,9 @@ export function builder() {
 
 @ComponentV2
 struct Login {
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
-  private authorization: Authorization =
-    PersistenceV2.globalConnect({ type: Authorization, defaultCreator: () => new Authorization() })!;
-  private user: User =
-    PersistenceV2.globalConnect({ type: User, defaultCreator: () => new User() })!;
+  private pages: NavPathStack = Store.navPathStack();
+  private authorization: Authorization = Store.authorization();
+  private user: User = Store.user();
   @Local
   private failed: boolean = false;
   // 失败重试时使用的目标状态（刷新失败→登录、完整登录等由 Authorization.ensure 内部决定）

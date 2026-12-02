@@ -3,9 +3,7 @@ import { Clock } from '../../models/totp/Clock';
 import {
   AdvancedDialogV2Button,
   AlertDialogV2,
-  AppStorageV2,
-  LoadingDialogV2,
-  PersistenceV2
+  LoadingDialogV2
 } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { Dialog, Toast } from '../../utils/PromptAction';
@@ -34,6 +32,7 @@ import { SingleFlight } from '../../utils/SingleFlight';
 import { RefreshPlan, RefreshPlanner } from '../../models/index/RefreshPlanner';
 import { LoadingLease } from '../../utils/dialog/WindowCoordinator';
 import { SessionGuard } from '../../utils/SessionGuard';
+import { Store } from '../../utils/Store';
 
 @Builder
 export function builder() {
@@ -59,17 +58,15 @@ export struct Index {
   // 静默续期单飞：onActive 可能被连续触发（切前后台 / 弹窗收起），重复续期会连打两次 refresh
   private renewFlight: SingleFlight<void> = new SingleFlight<void>();
   @Local
-  private itemsRuntime: ItemsRuntime = AppStorageV2.connect(ItemsRuntime, () => new ItemsRuntime())!;
+  private itemsRuntime: ItemsRuntime = Store.itemsRuntime();
   @Local
-  private user: User =
-    PersistenceV2.globalConnect({ type: User, defaultCreator: () => new User() })!;
+  private user: User = Store.user();
   private swipeActionId?: string;
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
+  private pages: NavPathStack = Store.navPathStack();
   // 卡片意图（点卡快捷入口）：EntryAbility 写入，@Monitor 感知；必须带 @Local 才能被 @Monitor 监听到变化
-  @Local private formIntent: FormIntent = AppStorageV2.connect(FormIntent, () => new FormIntent())!;
+  @Local private formIntent: FormIntent = Store.formIntent();
   // 意图消费门禁：未登录 / 应用锁锁定 / 页面未激活时保留 pending，条件满足后重试
-  private authorization: Authorization =
-    PersistenceV2.globalConnect({ type: Authorization, defaultCreator: () => new Authorization() })!;
+  private authorization: Authorization = Store.authorization();
   @Local private appLock: AppLock = AppLock.instance();
   // NavDestination 激活态：隐藏时不消费，避免从底层页拉起系统扫码
   private isActive: boolean = false;

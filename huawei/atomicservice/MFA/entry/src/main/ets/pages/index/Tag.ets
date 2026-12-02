@@ -1,7 +1,8 @@
-import { AppStorageV2, KeyboardAvoidMode, LoadingDialogV2 } from '@kit.ArkUI';
+import { KeyboardAvoidMode, LoadingDialogV2 } from '@kit.ArkUI';
 import { Totp } from '../../api/Totp';
 import { IInfoCardJumpResult } from '../../components/InfoCard';
 import { Toast } from '../../utils/PromptAction';
+import { Store } from '../../utils/Store';
 
 // 标签页路由参数：id + 当前标签 + 账号内已有标签（作为常用标签建议）
 export class TagParams {
@@ -39,7 +40,7 @@ struct Tag {
   private draft: string = '';
   @Local
   private saving: boolean = false;
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
+  private pages: NavPathStack = Store.navPathStack();
   private itemId: string = '';
   @Local
   private suggestions: string[] = [];
