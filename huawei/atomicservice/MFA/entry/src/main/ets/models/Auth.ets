@@ -12,8 +12,9 @@ import { State } from '../types/Session';
 //
 // 注意 `@ObservedV2` / `@Trace`：这是 **PersistenceV2 的持久化要求**（类要 @ObservedV2、持久化字段要 @Trace），
 // 不是给 UI 订阅用的——当前没有任何 `build()` 读这里的数据。删掉它们会让 token 不再落盘（每次冷启动都要重新登录）。
+
 // 两条华为账号链路（凭证授权 / 登录）的动作名：同时用作日志前缀与用户文案，
-// 合并到一处避免「授权失败」与「登录失败」互相串用。
+// 合并到一处避免「授权失败」与「登录失败」串用。
 const ACTION_AUTHORIZE: string = '华为账号授权';
 const ACTION_LOGIN: string = '华为账号登录';
 
