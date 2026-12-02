@@ -1,5 +1,5 @@
 import { ItemsRuntime } from '../../models/totp/ItemsRuntime';
-import { Clock } from '../../models/totp/Clock';
+import { ItemsRepo } from '../../models/totp/ItemsRepo';
 import {
   AdvancedDialogV2Button,
   AlertDialogV2,
@@ -549,11 +549,8 @@ export struct Index {
       }
 
       try {
-        // 请求发起时刻：服务端带回的验证码属于这一格，跨窗口边界的迟到结果要被丢弃
-        const issuedAtMs: number = Clock.instance().now();
-        const items = await Totp.all();
-
-        this.itemsRuntime.reload(items.values(), issuedAtMs);
+        // 取数 + 回填（含「请求发起时刻」这条约定）统一在 ItemsRepo 里，页面只管视图与提示
+        await ItemsRepo.reload(this.itemsRuntime);
 
         // 数据变了，已失效的筛选（标签被删、置顶被取消）要一并回写，否则下次启动会再加载一遍；
         // 分组不再失效：没有标签时所有条目归入「未分类」
