@@ -18,11 +18,11 @@ const ALGORITHM_OPTIONS: SelectOption[] = ALGORITHM_NAMES.map((name: string): Se
 
 @Builder
 export function builder() {
-  Index()
+  CreatePage()
 }
 
 @ComponentV2
-struct Index {
+struct CreatePage {
   @Local
   private period: string = '30';
   @Local

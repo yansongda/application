@@ -17,13 +17,13 @@ class TagChip {
 
 @Builder
 export function builder() {
-  Tag()
+  TagPage()
 }
 
 // 标签设置页：预设 + 账号内已有标签 + 自定义输入；保存到服务端（config.tags）。
 // 当前 UI 只支持单标签，清除 = 提交空数组；数组结构为后续多标签预留。
 @ComponentV2
-struct Tag {
+struct TagPage {
   @Local
   private draft: string = '';
   @Local

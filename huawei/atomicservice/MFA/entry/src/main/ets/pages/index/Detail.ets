@@ -15,11 +15,11 @@ import { Store } from '../../utils/Store';
 
 @Builder
 export function builder() {
-  Detail()
+  ItemDetailPage()
 }
 
 @ComponentV2
-struct Detail {
+struct ItemDetailPage {
   // 与列表**同一个**运行时实例（按 id 从 ItemsRuntime 取），不再复制：
   // 历史实现传 `new ItemRuntime(...)` 副本，导致「详情页改了标签/置顶，列表不更新」要靠一次网络刷新才同步，
   // 且明文 secret 在内存里存了两份。占位实例（id 为空）只用于 onReady 之前的首帧。
@@ -115,11 +115,11 @@ struct Detail {
             items: [
               new InfoCardItem({
                 title: $r('app.string.index_page_config_period'),
-                value: this.runtime.config.period.toString() + 's',
+                value: $r('app.string.index_detail_page_period_value', this.runtime.config.period),
               }),
               new InfoCardItem({
                 title: $r('app.string.index_page_config_digits'),
-                value: this.runtime.config.digits.toString() + ' 位',
+                value: $r('app.string.index_detail_page_digits_value', this.runtime.config.digits),
               }),
               new InfoCardItem({
                 title: $r('app.string.index_page_config_algorithm'),

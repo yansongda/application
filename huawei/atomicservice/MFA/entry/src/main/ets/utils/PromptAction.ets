@@ -20,8 +20,8 @@ import { AuthExpiredError, errorMessage, toError } from './Errors';
 import { loginInStack } from './NavState';
 import { Store } from './Store';
 import {
-  Clock,
   LoadingLease,
+  TimerPort,
   WindowCoordinator,
   WindowLogger,
   WindowOpener,
@@ -67,7 +67,8 @@ class PromptAction {
   }
 }
 
-class ArkClock implements Clock {
+// 系统定时器实现（注入给协调器；命名不用 Clock 以免与 models/totp 的秒级时钟混淆）
+class ArkTimer implements TimerPort {
   after(delayMs: number, action: () => void): number {
     return setTimeout(action, delayMs);
   }
@@ -116,7 +117,7 @@ class ArkWindowOpener implements WindowOpener<CustomBuilder> {
 }
 
 const windows: WindowCoordinator<CustomBuilder> =
-  new WindowCoordinator<CustomBuilder>(new ArkWindowOpener(), new ArkClock(), new ArkWindowLogger(), TIMINGS);
+  new WindowCoordinator<CustomBuilder>(new ArkWindowOpener(), new ArkTimer(), new ArkWindowLogger(), TIMINGS);
 
 export class Dialog {
   // 打开（或复用）全局单飞 loading。

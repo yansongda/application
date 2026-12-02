@@ -9,7 +9,7 @@ import { Store } from '../utils/Store';
 
 @Entry
 @ComponentV2
-struct Home {
+struct HomePage {
   @Local
   private authorization: Authorization = Store.authorization();
   @Local

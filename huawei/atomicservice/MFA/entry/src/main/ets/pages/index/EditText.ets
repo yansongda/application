@@ -11,15 +11,18 @@ import { Store } from '../../utils/Store';
 
 @Builder
 export function builder() {
-  EditText()
+  EditTextPage()
 }
 
 // 发行方 / 用户名编辑共用页：由 isIssuer 切换标题、占位符与提交字段。
 // 调用方按各自路由名 pushPathByName，参数为 EditTextParams（条目 id + 编辑模式，见 types/EditText.ets）。
 @ComponentV2
-struct EditText {
+struct EditTextPage {
+  // 聚焦态：聚焦时标题收进导航栏（小标题），未聚焦时在页面内显示大标题。
+  // 原实现用 `title` 字段同时承担「文案」与「是否聚焦」两个语义（focus 置值、blur 置 undefined，
+  // 再由 `if (!this.title)` 决定是否显示大标题），读起来像 bug
   @Local
-  private title: Resource | undefined = undefined;
+  private isFocused: boolean = false;
   @Local
   private draft: string = '';
   private isIssuer: boolean = true;
@@ -34,7 +37,7 @@ struct EditText {
     NavDestination() {
       Flex({ direction: FlexDirection.Column }) {
         Column({ space: $r('app.integer.column_space_biggest') }) {
-          if (!this.title) {
+          if (!this.isFocused) {
             Text(this.pageTitle())
               .fontWeight(FontWeight.Bold)
               .fontSize($r('app.float.title_font_size'))
@@ -50,10 +53,10 @@ struct EditText {
               this.draft = value;
             })
             .onFocus(() => {
-              this.title = this.pageTitle();
+              this.isFocused = true;
             })
             .onBlur(() => {
-              this.title = undefined;
+              this.isFocused = false;
             })
         }
 
@@ -84,7 +87,6 @@ struct EditText {
       this.runtime = Store.itemsRuntime().get(params.id);
       this.isIssuer = params.isIssuer;
       this.draft = this.currentValue();
-      this.title = this.pageTitle();
     })
     .onWillHide(() => {
       this.runtime = undefined;
@@ -101,7 +103,7 @@ struct EditText {
   @Builder
   titleBuilder() {
     Row() {
-      Text(this.title)
+      Text(this.isFocused ? this.pageTitle() : '')
         .fontWeight(FontWeight.Bold)
         .fontSize($r('app.float.subtitle_font_size'))
         .margin({ left: 10 })

@@ -18,11 +18,11 @@ import { Store } from '../utils/Store';
 
 @Builder
 export function builder() {
-  Login()
+  LoginPage()
 }
 
 @ComponentV2
-struct Login {
+struct LoginPage {
   private pages: NavPathStack = Store.navPathStack();
   private authorization: Authorization = Store.authorization();
   private user: User = Store.user();

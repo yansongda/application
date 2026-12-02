@@ -13,11 +13,11 @@ import { Store } from '../../utils/Store';
 
 @Builder
 export function builder() {
-  Delete()
+  DeletePage()
 }
 
 @ComponentV2
-struct Delete {
+struct DeletePage {
   @Local
   private isChecked: boolean = false;
   private pages: NavPathStack = Store.navPathStack();

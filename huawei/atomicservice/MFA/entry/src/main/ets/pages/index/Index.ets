@@ -37,11 +37,11 @@ import { Store } from '../../utils/Store';
 
 @Builder
 export function builder() {
-  Index()
+  IndexPage()
 }
 
 @ComponentV2
-export struct Index {
+export struct IndexPage {
   @Local
   private isRefreshing: boolean = false;
   @Local
@@ -100,7 +100,7 @@ export struct Index {
   build() {
     NavDestination() {
       Stack({ alignContent: Alignment.BottomEnd }) {
-        Refresh({ refreshing: this.isRefreshing!! }) {
+        Refresh({ refreshing: this.isRefreshing }) {
           if (this.itemsRuntime.ids.length <= 0) {
             EmptyState({
               onScan: (): void => {

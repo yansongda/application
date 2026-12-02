@@ -33,7 +33,8 @@ export struct InfoCard {
         Text(item.title)
           .fontWeight(FontWeight.Bold)
           .textAlign(TextAlign.Start)
-          .width($r('app.string.components_card_input_item_title_width'))
+          // 标题 : 内容 = 3 : 7（与 InputCard 同一口径）
+          .layoutWeight(3)
 
         Row() {
           Text(item.value)
@@ -50,7 +51,7 @@ export struct InfoCard {
             .width('10%')
           }
         }
-        .width($r('app.string.components_card_input_item_content_width'))
+        .layoutWeight(7)
       }
     }
     .onClick(async () => {

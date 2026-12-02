@@ -119,10 +119,10 @@ export class AppLock {
   reset(): void {
     this._locked = this._enabled;
     this._backgroundAt = undefined;
-    this._verifying = false;
-    this._generation++;
+
+    // 进程级重置：作废在飞回调，并连同防抖窗口一起清空（不是一次「验证结束」）
+    this.settleVerify(false, true);
     this._lastFinishedAt = undefined;
-    this._instance = undefined;
 
     if (this._locked) {
       hilog.info(LogDomain.MODELS, 'models/security', 'lock: reason=%{public}s', 'cold_start');
@@ -153,9 +153,31 @@ export class AppLock {
     } catch (e) {
       hilog.warn(LogDomain.MODELS, 'models/security', 'cancel_failed: %{public}s', JSON.stringify(e));
     }
+    // 退后台即作废在飞验证：结果回调可能永不返回，也可能返回退后台前的旧结果
+    this.settleVerify(false, true);
+  }
+
+  // 验证收尾的**唯一出口**（安全关键）：`_verifying` 任一条路径漏复位，就是
+  // 「遮罩还在、点解锁永远 SKIPPED」= 用户被锁死（阻断级缺陷）。四个出口
+  // （reset / onBackground / 结果回调 / 同步异常）必须共用同一段复位代码，
+  // 而不是各写一份——写四份时「新加一个出口忘了复位」只是时间问题。
+  // - finished：是否计入「最近一次验证结束」（3 秒防抖窗口用；冷启动与退后台不算一次结束）
+  // - invalidate：是否作废在飞回调（自增世代号）
+  // - instance：仅当仍是同一个认证实例才清空（退后台重入后 `_instance` 可能已指向新实例）
+  private settleVerify(finished: boolean, invalidate: boolean, instance?: userAuth.UserAuthInstance): void {
     this._verifying = false;
-    this._generation++;
-    this._instance = undefined;
+
+    if (finished) {
+      this._lastFinishedAt = Date.now();
+    }
+
+    if (invalidate) {
+      this._generation++;
+    }
+
+    if ('undefined' === typeof instance || this._instance === instance) {
+      this._instance = undefined;
+    }
   }
 
   unlock(): void {
@@ -170,7 +192,8 @@ export class AppLock {
   //   ② 探测 : c 三类型探测 + getEnrolledState 二次确认 → 降级 NO_CREDENTIAL / 上报 FAILED（**不**发起认证）
   //   ③ 发起 : d challenge / e 认证参数 / f 新建实例 + start
   //   ④ 结果 : g 结果码映射（含 NOT_ENROLLED 复探） / h 同步异常兜底
-  // 状态不变式见 AGENTS.md「应用锁状态不变式」：任一出口漏复位 _verifying = 用户点解锁永远 SKIPPED = 锁死。
+  // 状态不变式：四个出口共用 `settleVerify`，它是 `_verifying` 复位的唯一写入点；
+  // 改动 verify() 后请确认「所有 return / 回调分支」的收尾都经过它（否则会锁死用户）。
   verify(context: Context, onOutcome?: (outcome: VerifyOutcome, code?: number) => void): void {
     // a. 已在验证中（并发保护，官方"避免同时发起多个认证请求"）
     if (this._verifying) {
@@ -278,13 +301,7 @@ export class AppLock {
               break;
           }
 
-          this._verifying = false;
-          this._lastFinishedAt = Date.now();
-
-          // 只清理本次实例：退后台重入时 _instance 可能已指向新实例
-          if (this._instance === instance) {
-            this._instance = undefined;
-          }
+          this.settleVerify(true, false, instance);
 
           this.report(outcome, onOutcome, result.result); // 透传原始错误码
         },
@@ -293,10 +310,9 @@ export class AppLock {
       instance.start();
     } catch (e) {
       // h. 同步异常统一兜底（getUserAuthInstance / on / start）
-      this._verifying = false;
-      this._lastFinishedAt = Date.now(); // 同步失败同样计入防抖窗口，避免连续拉起系统认证控件
-      this._instance = undefined;
-      this._generation++; // 作废可能已注册到失败实例上的回调（start 抛错但认证已拉起时也不会串场）
+      // 同步失败同样计入防抖窗口（避免连续拉起系统认证控件），并作废可能已注册到失败实例上的回调
+      //（start 抛错但认证已拉起时也不会串场）
+      this.settleVerify(true, true);
       hilog.error(LogDomain.MODELS, 'models/security', 'verify_failed: %{public}s', JSON.stringify(e));
       this.report(VerifyOutcome.FAILED, onOutcome, (e as BusinessError).code);
     }

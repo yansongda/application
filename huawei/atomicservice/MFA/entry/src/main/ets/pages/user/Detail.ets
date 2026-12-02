@@ -19,11 +19,11 @@ import { Store } from '../../utils/Store';
 
 @Builder
 export function builder() {
-  Detail()
+  UserDetailPage()
 }
 
 @ComponentV2
-struct Detail {
+struct UserDetailPage {
   @Local
   private user: User = Store.user();
   @Local
