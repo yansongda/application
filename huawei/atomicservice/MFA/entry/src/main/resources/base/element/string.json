@@ -9,14 +9,6 @@
       "value": "更新验证码失败，请尝试重新加载"
     },
     {
-      "name": "components_card_input_item_title_width",
-      "value": "30%"
-    },
-    {
-      "name": "components_card_input_item_content_width",
-      "value": "70%"
-    },
-    {
       "name": "login_page_login",
       "value": "正在关联您的华为账号..."
     },
@@ -111,6 +103,14 @@
     {
       "name": "index_detail_page_value_unknown",
       "value": "—"
+    },
+    {
+      "name": "index_detail_page_period_value",
+      "value": "%ds"
+    },
+    {
+      "name": "index_detail_page_digits_value",
+      "value": "%d 位"
     },
     {
       "name": "index_create_page_title",

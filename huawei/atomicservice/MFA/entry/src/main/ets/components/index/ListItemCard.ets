@@ -1,6 +1,6 @@
 import { ItemRuntime } from '../../models/totp/ItemRuntime';
-import { Clipboard } from '../../utils/Clipboard';
-import { Toast } from '../../utils/PromptAction';
+import { Clipboard } from '../../infra/Clipboard';
+import { Toast } from '../../infra/PromptAction';
 
 // 首页列表项内容卡片：发行方/用户名 + 验证码（点击右侧区域即复制）+ 周期进度。
 // 右上角叠加「标签 + 置顶」：绝对定位，不参与左右 4:6 布局，验证码字号与居中位置保持不变。

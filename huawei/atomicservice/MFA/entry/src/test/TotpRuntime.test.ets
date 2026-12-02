@@ -2,6 +2,7 @@ import { describe, expect, it } from '@ohos/hypium';
 import { OtpAlgorithm, TOTP } from '@yansongda/otp';
 import { IItemConfig } from '../main/ets/types/Item';
 import {
+  ALGORITHM_NAMES,
   DEFAULT_ALGORITHM,
   DEFAULT_DIGITS,
   DEFAULT_PERIOD,
@@ -11,7 +12,7 @@ import {
   normalizePeriod,
   remainingOf,
   stepOf
-} from '../main/ets/utils/Totp';
+} from '../main/ets/utils/TotpParams';
 import { AlignedTicker, TimerSource } from '../main/ets/utils/Ticker';
 
 // 时钟基准（2023-11-15T06:13:20Z）：与真实时区无关，所有断言都是相对值
@@ -105,6 +106,14 @@ export default function totpRuntimeTest(): void {
       expect(normalizeAlgorithm('sha256')).assertEqual(DEFAULT_ALGORITHM);
       expect(normalizeAlgorithm('MD5')).assertEqual(DEFAULT_ALGORITHM);
       expect(normalizeAlgorithm(undefined)).assertEqual(DEFAULT_ALGORITHM);
+    });
+
+    // 创建页下拉的合法域与归一化必须是同一份清单：清单里每个名字都要能原样归一化回来，
+    // 否则会出现「下拉里能选 SHA512、端内算码却回落成 SHA1」这种静默错算
+    it('algorithm_names_round_trip', 0, () => {
+      for (const name of ALGORITHM_NAMES) {
+        expect(normalizeAlgorithm(name).toString()).assertEqual(name);
+      }
     });
 
     it('config_is_normalized_once', 0, () => {

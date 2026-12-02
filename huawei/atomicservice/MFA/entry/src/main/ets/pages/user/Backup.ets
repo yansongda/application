@@ -2,10 +2,9 @@
 // - 导出：POST /api/v1/backup/export → 信封 JSON → 复制 / 保存为 .mfa 文件
 // - 导入：粘贴 / 文件 / 手动文本 → 预检信封 → POST /api/v1/backup/import（批量写入，不去重）
 // 口令只存在于页面内存：onHidden 立即清空，不写 preferences、不进日志。
-import { AppStorageV2, LoadingDialogV2 } from '@kit.ArkUI';
+import { LoadingDialogV2 } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppPagesName, LogDomain } from '../../App';
-import { Totp } from '../../api/Totp';
 import { Backup as BackupApi } from '../../api/Backup';
 import {
   buildExport,
@@ -21,14 +20,17 @@ import {
   BackupPageMode,
   BackupPageParams
 } from '../../types/Backup';
+import { buildBackupFileName } from '../../models/Backup';
 import { ItemsRuntime } from '../../models/totp/ItemsRuntime';
-import { Clock } from '../../models/totp/Clock';
+import { ItemsRepo } from '../../models/totp/ItemsRepo';
 import { FormBridge } from '../../models/form/FormBridge';
-import { Clipboard } from '../../utils/Clipboard';
-import { buildBackupFileName, BackupFile, FilePickOutcome, FilePickResult, FileSaveOutcome } from '../../utils/BackupFile';
-import { Dialog, Toast } from '../../utils/PromptAction';
+import { Clipboard } from '../../infra/Clipboard';
+import { BackupFile, FilePickOutcome, FilePickResult, FileSaveOutcome } from '../../infra/BackupFile';
+import { Dialog, Toast } from '../../infra/PromptAction';
 import { LoadingLease } from '../../utils/dialog/WindowCoordinator';
 import { AuthExpiredError, HttpError, toError } from '../../utils/Errors';
+import { hostContext } from '../../infra/Context';
+import { Store } from '../../infra/Store';
 
 @Builder
 export function builder() {
@@ -66,7 +68,7 @@ struct BackupPage {
   private exportFileName: string = '';
   private importEnvelope: BackupEnvelope | undefined = undefined;
   private busy: boolean = false;
-  private itemsRuntime: ItemsRuntime = AppStorageV2.connect(ItemsRuntime, () => new ItemsRuntime())!;
+  private itemsRuntime: ItemsRuntime = Store.itemsRuntime();
 
   build() {
     NavDestination() {
@@ -289,7 +291,7 @@ struct BackupPage {
       return;
     }
 
-    const context = this.getUIContext().getHostContext();
+    const context = hostContext(this.getUIContext(), 'backup_save_file');
 
     if ('undefined' === typeof context) {
       return;
@@ -484,7 +486,7 @@ struct BackupPage {
   }
 
   private async pickBackupFile(): Promise<void> {
-    const context = this.getUIContext().getHostContext();
+    const context = hostContext(this.getUIContext(), 'backup_pick_file');
 
     if ('undefined' === typeof context) {
       return;
@@ -570,14 +572,11 @@ struct BackupPage {
   // 返回是否刷新成功：导入成功但刷新失败时调用方要据此提示用户下拉刷新
   private async reloadItems(): Promise<boolean> {
     try {
-      // 请求发起时刻：服务端带回的验证码属于这一格（不要用响应到达时刻）
-      const issuedAtMs: number = Clock.instance().now();
-      const items = await Totp.all();
+      await ItemsRepo.reload(this.itemsRuntime);
 
-      this.itemsRuntime.reload(items.values(), issuedAtMs);
       this.itemsCount = this.itemsRuntime.ids.length;
 
-      const context = this.getUIContext().getHostContext();
+      const context = hostContext(this.getUIContext(), 'backup_reload_items');
 
       if ('undefined' !== typeof context) {
         FormBridge.sync(context, this.itemsRuntime.ids);

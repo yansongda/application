@@ -1,33 +1,32 @@
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppPagesName, LogDomain } from '../App';
 import { Authorization } from '../models/Auth';
-import {
-  AdvancedDialogV2Button, AlertDialogV2, AppStorageV2, LoadingDialogV2, PersistenceV2
-} from '@kit.ArkUI';
-import { Dialog } from '../utils/PromptAction';
+import { AdvancedDialogV2Button, AlertDialogV2, LoadingDialogV2 } from '@kit.ArkUI';
+import { Dialog } from '../infra/PromptAction';
 import { User } from '../models/User';
 import { User as UserApi } from '../api/User';
 import { SecuritySync } from '../models/security/Sync';
 import { AuthExpiredError } from '../utils/Errors';
 import { LoginPageParams } from '../types/Login';
 import { State } from '../types/Session';
-import { SessionGuard } from '../utils/SessionGuard';
+import { SessionGuard } from '../infra/SessionGuard';
 import { SingleFlight } from '../utils/SingleFlight';
 import { LoadingLease } from '../utils/dialog/WindowCoordinator';
-import { topPageName } from '../utils/NavState';
+import { topPageName } from '../infra/NavState';
+import { hostContext } from '../infra/Context';
+import { Store } from '../infra/Store';
+import { navPages } from '../infra/NavState';
 
 @Builder
 export function builder() {
-  Login()
+  LoginPage()
 }
 
 @ComponentV2
-struct Login {
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
-  private authorization: Authorization =
-    PersistenceV2.globalConnect({ type: Authorization, defaultCreator: () => new Authorization() })!;
-  private user: User =
-    PersistenceV2.globalConnect({ type: User, defaultCreator: () => new User() })!;
+struct LoginPage {
+  private pages: NavPathStack = navPages();
+  private authorization: Authorization = Store.authorization();
+  private user: User = Store.user();
   @Local
   private failed: boolean = false;
   // 失败重试时使用的目标状态（刷新失败→登录、完整登录等由 Authorization.ensure 内部决定）
@@ -162,7 +161,7 @@ struct Login {
       this.user.apply(user);
 
       // 安全设置调和（本地优先）：在用户信息回来之后做一次，之后不再用远端覆盖本地
-      const context = this.getUIContext().getHostContext();
+      const context = hostContext(this.getUIContext(), 'login_reconcile_security');
 
       if ('undefined' !== typeof context) {
         SecuritySync.reconcile(context, user.config?.mfa?.security);

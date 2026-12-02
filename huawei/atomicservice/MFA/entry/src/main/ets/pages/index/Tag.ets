@@ -1,20 +1,9 @@
-import { AppStorageV2, KeyboardAvoidMode, LoadingDialogV2 } from '@kit.ArkUI';
+import { KeyboardAvoidMode, LoadingDialogV2 } from '@kit.ArkUI';
 import { Totp } from '../../api/Totp';
 import { IInfoCardJumpResult } from '../../components/InfoCard';
-import { Toast } from '../../utils/PromptAction';
-
-// 标签页路由参数：id + 当前标签 + 账号内已有标签（作为常用标签建议）
-export class TagParams {
-  id: string;
-  tags: string[];
-  suggestions: string[];
-
-  constructor(id: string, tags: string[], suggestions: string[]) {
-    this.id = id;
-    this.tags = [...tags];
-    this.suggestions = [...suggestions];
-  }
-}
+import { TagParams } from '../../types/Tag';
+import { Toast } from '../../infra/PromptAction';
+import { navPages } from '../../infra/NavState';
 
 class TagChip {
   value: string;
@@ -28,18 +17,18 @@ class TagChip {
 
 @Builder
 export function builder() {
-  Tag()
+  TagPage()
 }
 
 // 标签设置页：预设 + 账号内已有标签 + 自定义输入；保存到服务端（config.tags）。
 // 当前 UI 只支持单标签，清除 = 提交空数组；数组结构为后续多标签预留。
 @ComponentV2
-struct Tag {
+struct TagPage {
   @Local
   private draft: string = '';
   @Local
   private saving: boolean = false;
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
+  private pages: NavPathStack = navPages();
   private itemId: string = '';
   @Local
   private suggestions: string[] = [];

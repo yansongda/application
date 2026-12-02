@@ -1,29 +1,31 @@
 import { User as UserApi } from '../../api/User';
 import { Config, User } from '../../models/User';
 import { Authorization } from '../../models/Auth';
-import { Toast } from '../../utils/PromptAction';
-import { SessionGuard } from '../../utils/SessionGuard';
-import { AppStorageV2, LoadingDialogV2, PersistenceV2 } from '@kit.ArkUI';
+import { Toast } from '../../infra/PromptAction';
+import { SessionGuard } from '../../infra/SessionGuard';
+import { LoadingDialogV2 } from '@kit.ArkUI';
 import { ListViewStatePrefs } from '../../models/totp/ListViewStatePrefs';
 import { ItemsRuntime } from '../../models/totp/ItemsRuntime';
 import { SecuritySync } from '../../models/security/Sync';
+import { FormBridge } from '../../models/form/FormBridge';
+import { hostContext } from '../../infra/Context';
+import { Store } from '../../infra/Store';
+import { navPages } from '../../infra/NavState';
 
 @Builder
 export function builder() {
-  Delete()
+  DeletePage()
 }
 
 @ComponentV2
-struct Delete {
+struct DeletePage {
   @Local
   private isChecked: boolean = false;
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
-  private user: User =
-    PersistenceV2.globalConnect({ type: User, defaultCreator: () => new User() })!;
+  private pages: NavPathStack = navPages();
+  private user: User = Store.user();
   // 注销账号后必须清空：运行时里持有全部条目的**明文 secret**，且列表刷新回调仍能触发算码
-  private itemsRuntime: ItemsRuntime = AppStorageV2.connect(ItemsRuntime, () => new ItemsRuntime())!;
-  private authorization: Authorization =
-    PersistenceV2.globalConnect({ type: Authorization, defaultCreator: () => new Authorization() })!;
+  private itemsRuntime: ItemsRuntime = Store.itemsRuntime();
+  private authorization: Authorization = Store.authorization();
 
   build() {
     NavDestination() {
@@ -72,7 +74,7 @@ struct Delete {
               // 首页的筛选/分组是针对已删账号的标签产生的，一并清掉，避免下一个账号继承；
               // 安全设置的「待上行」标记也要清：服务端副本已随账号删除，残留脏标记会让下一个登录的
               // 账号在 reconcile 时被本次的本地值覆盖（settings 本身是设备级偏好，保留）
-              const context = this.getUIContext().getHostContext();
+              const context = hostContext(this.getUIContext(), 'user_delete');
 
               if ('undefined' !== typeof context) {
                 ListViewStatePrefs.clear(context);
@@ -81,6 +83,13 @@ struct Delete {
 
               // 清空 TOTP 运行时：明文 secret 与算码定时器一并释放（否则旧账号的密钥一直驻留到进程退出）
               this.itemsRuntime.clearAll();
+
+              // 卡片快照也是本地缓存：账号已注销，卡片必须立即归零。
+              // 漏这一步的表现是「服务卡片在服务卡上长期显示上一个账号的账号数」——卡片进程只读快照，
+              // 且此后不再有登录态的刷新会走到 `FormBridge.sync`，重启也不会自愈。
+              if ('undefined' !== typeof context) {
+                FormBridge.sync(context, this.itemsRuntime.ids);
+              }
 
               // 清空栈后交给统一入口跳登录页。
               // throttle: false —— 这是**显式**跳转（用户刚注销），不能被「自动跳转节流」挡掉；

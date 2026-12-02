@@ -1,14 +1,12 @@
 import { ItemsRuntime } from '../../models/totp/ItemsRuntime';
-import { Clock } from '../../models/totp/Clock';
+import { ItemsRepo } from '../../models/totp/ItemsRepo';
 import {
   AdvancedDialogV2Button,
   AlertDialogV2,
-  AppStorageV2,
-  LoadingDialogV2,
-  PersistenceV2
+  LoadingDialogV2
 } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { Dialog, Toast } from '../../utils/PromptAction';
+import { Dialog, Toast } from '../../infra/PromptAction';
 import { AppPagesName, LogDomain } from '../../App';
 import { SortRequestItem, Totp } from '../../api/Totp';
 import { scanBarcode } from '@kit.ScanKit';
@@ -33,15 +31,18 @@ import { AuthExpiredError, errorMessage } from '../../utils/Errors';
 import { SingleFlight } from '../../utils/SingleFlight';
 import { RefreshPlan, RefreshPlanner } from '../../models/index/RefreshPlanner';
 import { LoadingLease } from '../../utils/dialog/WindowCoordinator';
-import { SessionGuard } from '../../utils/SessionGuard';
+import { SessionGuard } from '../../infra/SessionGuard';
+import { hostContext } from '../../infra/Context';
+import { Store } from '../../infra/Store';
+import { navPages } from '../../infra/NavState';
 
 @Builder
 export function builder() {
-  Index()
+  IndexPage()
 }
 
 @ComponentV2
-export struct Index {
+export struct IndexPage {
   @Local
   private isRefreshing: boolean = false;
   @Local
@@ -59,17 +60,15 @@ export struct Index {
   // 静默续期单飞：onActive 可能被连续触发（切前后台 / 弹窗收起），重复续期会连打两次 refresh
   private renewFlight: SingleFlight<void> = new SingleFlight<void>();
   @Local
-  private itemsRuntime: ItemsRuntime = AppStorageV2.connect(ItemsRuntime, () => new ItemsRuntime())!;
+  private itemsRuntime: ItemsRuntime = Store.itemsRuntime();
   @Local
-  private user: User =
-    PersistenceV2.globalConnect({ type: User, defaultCreator: () => new User() })!;
+  private user: User = Store.user();
   private swipeActionId?: string;
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
+  private pages: NavPathStack = navPages();
   // 卡片意图（点卡快捷入口）：EntryAbility 写入，@Monitor 感知；必须带 @Local 才能被 @Monitor 监听到变化
-  @Local private formIntent: FormIntent = AppStorageV2.connect(FormIntent, () => new FormIntent())!;
+  @Local private formIntent: FormIntent = Store.formIntent();
   // 意图消费门禁：未登录 / 应用锁锁定 / 页面未激活时保留 pending，条件满足后重试
-  private authorization: Authorization =
-    PersistenceV2.globalConnect({ type: Authorization, defaultCreator: () => new Authorization() })!;
+  private authorization: Authorization = Store.authorization();
   @Local private appLock: AppLock = AppLock.instance();
   // NavDestination 激活态：隐藏时不消费，避免从底层页拉起系统扫码
   private isActive: boolean = false;
@@ -77,13 +76,13 @@ export struct Index {
   // 冷启动恢复筛选/分组：拿不到 context 时用默认视图（不阻塞页面）
   aboutToAppear(): void {
     // 算码 / 服务端兜底的失败只由 ItemsRuntime 汇总上报一次（不再是每条目各弹一次）；
-    // 模型层不 import Toast，提示形式由页面决定。Index 是常驻页面（详情/帮助/备份都在它上方），
-    // 所以这里的接线在本进程内一直有效。
-    this.itemsRuntime.onError = (message: ResourceStr): void => {
-      Toast.show({ message: message, duration: 3000 });
+    // 模型层不 import Toast / 资源，提示文案与形式由页面决定（模型侧只声明「失败了」）。
+    // Index 是常驻页面（详情/帮助/备份都在它上方），所以这里的接线在本进程内一直有效。
+    this.itemsRuntime.onError = (): void => {
+      Toast.show({ message: $r('app.string.models_runtime_refresh_code_failed'), duration: 3000 });
     };
 
-    const context = this.getUIContext().getHostContext();
+    const context = hostContext(this.getUIContext(), 'index_restore_view');
 
     if ('undefined' === typeof context) {
       return;
@@ -102,7 +101,7 @@ export struct Index {
   build() {
     NavDestination() {
       Stack({ alignContent: Alignment.BottomEnd }) {
-        Refresh({ refreshing: this.isRefreshing!! }) {
+        Refresh({ refreshing: this.isRefreshing }) {
           if (this.itemsRuntime.ids.length <= 0) {
             EmptyState({
               onScan: (): void => {
@@ -391,7 +390,7 @@ export struct Index {
   }
 
   private async addByScan(): Promise<void> {
-    const context = this.getUIContext().getHostContext();
+    const context = hostContext(this.getUIContext(), 'index_scan');
 
     if ('undefined' === typeof context) {
       return;
@@ -453,7 +452,7 @@ export struct Index {
 
   // 视图状态落盘（搜索词不参与）：拿不到 context 时静默跳过，不把 UI 事件变成异常
   private saveListState(): void {
-    const context = this.getUIContext().getHostContext();
+    const context = hostContext(this.getUIContext(), 'index_save_view');
 
     if ('undefined' === typeof context) {
       return;
@@ -552,11 +551,8 @@ export struct Index {
       }
 
       try {
-        // 请求发起时刻：服务端带回的验证码属于这一格，跨窗口边界的迟到结果要被丢弃
-        const issuedAtMs: number = Clock.instance().now();
-        const items = await Totp.all();
-
-        this.itemsRuntime.reload(items.values(), issuedAtMs);
+        // 取数 + 回填（含「请求发起时刻」这条约定）统一在 ItemsRepo 里，页面只管视图与提示
+        await ItemsRepo.reload(this.itemsRuntime);
 
         // 数据变了，已失效的筛选（标签被删、置顶被取消）要一并回写，否则下次启动会再加载一遍；
         // 分组不再失效：没有标签时所有条目归入「未分类」
@@ -627,7 +623,7 @@ export struct Index {
 
   // 卡片快照同步（单入口）：账号列表变化后写 preferences 并主动推送最新数据到已添加的卡片
   private syncCards(): void {
-    const context = this.getUIContext().getHostContext();
+    const context = hostContext(this.getUIContext(), 'index_sync_cards');
 
     if ('undefined' === typeof context) {
       return;

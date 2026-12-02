@@ -19,9 +19,10 @@ import { AppStorageV2 } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { LogDomain } from '../../App';
 import { AlignedTicker, SystemTimerSource } from '../../utils/Ticker';
+import { ClockPort } from './ClockPort';
 
 @ObservedV2
-export class Clock {
+export class Clock implements ClockPort {
   // 当前时刻（毫秒）。每秒写一次；UI 通过 ItemRuntime 的派生 getter 读取。
   @Trace nowMs: number = Date.now();
 

@@ -1,7 +1,7 @@
 // 弹窗窗口协调器（纯逻辑）：所有「该不该开 / 该不该关 / 要不要等退场」的并发决策都在这里。
 //
 // 为什么单独抽出这一层：窗口层是这段代码里最容易出错的部分（单飞、引用计数、打开代号、迟到关闭、
-// 看门狗），而这些决策与 ArkUI 调用没有关系。把 ArkUI 调用（`WindowOpener`）和定时器（`Clock`）
+// 看门狗），而这些决策与 ArkUI 调用没有关系。把 ArkUI 调用（`WindowOpener`）和定时器（`TimerPort`）
 // 注入进来后，`entry/src/test` 里可以用假实现把每个边界都跑一遍（见 `WindowCoordinator.test.ets`）。
 //
 // 术语：
@@ -23,7 +23,8 @@ export interface WindowOpener<B> {
   close(windowId: number): void;
 }
 
-export interface Clock {
+// 定时器端口（命名与 `models/totp/Clock` 的秒级时钟区分开：这里是「延时 + 可取消」的一次性定时器）
+export interface TimerPort {
   // delayMs 后执行 action，返回可取消的句柄
   after(delayMs: number, action: () => void): number;
   cancel(handle: number): void;
@@ -59,7 +60,7 @@ interface ClosedToken {
 
 export class WindowCoordinator<B> {
   private readonly _opener: WindowOpener<B>;
-  private readonly _clock: Clock;
+  private readonly _timer: TimerPort;
   private readonly _log: WindowLogger;
   private readonly _timings: WindowTimings;
 
@@ -78,9 +79,9 @@ export class WindowCoordinator<B> {
   private _alertOpening: Promise<number | undefined> | undefined = undefined;
   private _alertGen: number = 0;
 
-  constructor(opener: WindowOpener<B>, clock: Clock, log: WindowLogger, timings: WindowTimings) {
+  constructor(opener: WindowOpener<B>, timer: TimerPort, log: WindowLogger, timings: WindowTimings) {
     this._opener = opener;
-    this._clock = clock;
+    this._timer = timer;
     this._log = log;
     this._timings = timings;
   }
@@ -352,7 +353,7 @@ export class WindowCoordinator<B> {
       // 令牌先建：`onDidDisappear` 没有参数，只能靠闭包认领自己的窗口
       const token: ClosedToken = { closed: false, waiters: [] };
       let settled: boolean = false;
-      const timer: number = this._clock.after(this._timings.openTimeoutMs, (): void => {
+      const timer: number = this._timer.after(this._timings.openTimeoutMs, (): void => {
         if (settled) {
           return;
         }
@@ -373,7 +374,7 @@ export class WindowCoordinator<B> {
         }
 
         settled = true;
-        this._clock.cancel(timer);
+        this._timer.cancel(timer);
 
         if ('undefined' !== typeof id) {
           this._tokens.set(id, token);
@@ -418,10 +419,10 @@ export class WindowCoordinator<B> {
     }
 
     await new Promise<void>((resolve: () => void): void => {
-      const timer: number = this._clock.after(this._timings.closeFallbackMs, (): void => resolve());
+      const timer: number = this._timer.after(this._timings.closeFallbackMs, (): void => resolve());
 
       token.waiters.push((): void => {
-        this._clock.cancel(timer);
+        this._timer.cancel(timer);
         resolve();
       });
     });
@@ -431,14 +432,14 @@ export class WindowCoordinator<B> {
 
   private waitFallback(): Promise<void> {
     return new Promise<void>((resolve: () => void): void => {
-      this._clock.after(this._timings.closeFallbackMs, (): void => resolve());
+      this._timer.after(this._timings.closeFallbackMs, (): void => resolve());
     });
   }
 
   private startWatchdog(windowId: number): void {
     this.clearWatchdog();
 
-    this._watchdog = this._clock.after(this._timings.loadingWatchdogMs, (): void => {
+    this._watchdog = this._timer.after(this._timings.loadingWatchdogMs, (): void => {
       this._watchdog = undefined;
 
       if (this._loadingId !== windowId) {
@@ -462,7 +463,7 @@ export class WindowCoordinator<B> {
       return;
     }
 
-    this._clock.cancel(this._watchdog);
+    this._timer.cancel(this._watchdog);
     this._watchdog = undefined;
   }
 

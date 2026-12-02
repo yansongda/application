@@ -1,33 +1,35 @@
-import { AppStorageV2, LoadingDialogV2 } from '@kit.ArkUI';
+import { LoadingDialogV2 } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { ItemRuntime } from '../../models/totp/ItemRuntime';
 import { ItemsRuntime } from '../../models/totp/ItemsRuntime';
 import { AppPagesName, LogDomain } from '../../App';
 import { Totp } from '../../api/Totp';
-import { EditTextParams } from './EditText';
-import { TagParams } from './Tag';
+import { EditTextParams } from '../../types/EditText';
+import { TagParams } from '../../types/Tag';
 import { IInfoCardJumpResult, InfoCard, InfoCardItem } from '../../components/InfoCard';
-import { Clipboard } from '../../utils/Clipboard';
+import { Clipboard } from '../../infra/Clipboard';
 import { collectTags } from '../../utils/ItemFilter';
-import { Toast } from '../../utils/PromptAction';
-import { stringOf } from '../../utils/Resource';
+import { Toast } from '../../infra/PromptAction';
+import { stringOf } from '../../infra/Resource';
+import { Store } from '../../infra/Store';
+import { navPages } from '../../infra/NavState';
 
 @Builder
 export function builder() {
-  Detail()
+  ItemDetailPage()
 }
 
 @ComponentV2
-struct Detail {
+struct ItemDetailPage {
   // 与列表**同一个**运行时实例（按 id 从 ItemsRuntime 取），不再复制：
   // 历史实现传 `new ItemRuntime(...)` 副本，导致「详情页改了标签/置顶，列表不更新」要靠一次网络刷新才同步，
   // 且明文 secret 在内存里存了两份。占位实例（id 为空）只用于 onReady 之前的首帧。
   // @Local：`onReady` 会把它整体换成真实实例，不加装饰器就只能靠「onReady 早于首帧」这个隐式顺序
   @Local
   private runtime: ItemRuntime = ItemRuntime.empty();
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
+  private pages: NavPathStack = navPages();
   @Local
-  private itemsRuntime: ItemsRuntime = AppStorageV2.connect(ItemsRuntime, () => new ItemsRuntime())!;
+  private itemsRuntime: ItemsRuntime = Store.itemsRuntime();
 
   build() {
     NavDestination() {
@@ -78,13 +80,13 @@ struct Detail {
                 title: $r('app.string.index_page_issuer'),
                 value: this.runtime.issuer.length > 0 ? this.runtime.issuer :
                   $r('app.string.index_detail_page_value_unknown'),
-                eventClick: { action: AppPagesName.INDEX_EDIT_ISSUER, params: new EditTextParams(this.runtime, true) },
+                eventClick: { action: AppPagesName.INDEX_EDIT_ISSUER, params: new EditTextParams(this.runtime.id, true) },
               }),
               new InfoCardItem({
                 title: $r('app.string.index_page_username'),
                 value: this.runtime.username.length > 0 ? this.runtime.username :
                   $r('app.string.index_detail_page_value_unknown'),
-                eventClick: { action: AppPagesName.INDEX_EDIT_USERNAME, params: new EditTextParams(this.runtime, false) },
+                eventClick: { action: AppPagesName.INDEX_EDIT_USERNAME, params: new EditTextParams(this.runtime.id, false) },
               }),
             ]
           })
@@ -114,11 +116,11 @@ struct Detail {
             items: [
               new InfoCardItem({
                 title: $r('app.string.index_page_config_period'),
-                value: this.runtime.config.period.toString() + 's',
+                value: $r('app.string.index_detail_page_period_value', this.runtime.config.period),
               }),
               new InfoCardItem({
                 title: $r('app.string.index_page_config_digits'),
-                value: this.runtime.config.digits.toString() + ' 位',
+                value: $r('app.string.index_detail_page_digits_value', this.runtime.config.digits),
               }),
               new InfoCardItem({
                 title: $r('app.string.index_page_config_algorithm'),

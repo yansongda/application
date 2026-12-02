@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@ohos/hypium';
 import {
-  Clock,
   LoadingLease,
+  TimerPort,
   WindowCoordinator,
   WindowLogger,
   WindowOpener,
@@ -10,8 +10,8 @@ import {
 
 const TIMINGS: WindowTimings = { closeFallbackMs: 500, openTimeoutMs: 3000, loadingWatchdogMs: 45000 };
 
-// 假时钟：`after` 只登记不自动触发，测试里用 `flush()` 手动推进（避免真等 500ms / 45s）
-class FakeClock implements Clock {
+// 假定时器：`after` 只登记不自动触发，测试里用 `flush()` 手动推进（避免真等 500ms / 45s）
+class FakeTimer implements TimerPort {
   private _seq: number = 0;
   private _tasks: Map<number, () => void> = new Map();
 
@@ -100,12 +100,12 @@ class RecordingLogger implements WindowLogger {
 
 class Fixture {
   opener: FakeWindowOpener = new FakeWindowOpener();
-  clock: FakeClock = new FakeClock();
+  timer: FakeTimer = new FakeTimer();
   log: RecordingLogger = new RecordingLogger();
   coordinator: WindowCoordinator<string>;
 
   constructor() {
-    this.coordinator = new WindowCoordinator<string>(this.opener, this.clock, this.log, TIMINGS);
+    this.coordinator = new WindowCoordinator<string>(this.opener, this.timer, this.log, TIMINGS);
   }
 }
 
@@ -189,7 +189,7 @@ export default function windowCoordinatorTest(): void {
       const pending: Promise<LoadingLease> = fixture.coordinator.openLoading('a');
 
       await drain();
-      fixture.clock.flush();
+      fixture.timer.flush();
 
       const stuck: LoadingLease = await pending;
 
@@ -213,9 +213,9 @@ export default function windowCoordinatorTest(): void {
       expect(fixture.opener.closed.length).assertEqual(0);
 
       // 此时时钟里只剩看门狗（打开成功的那个超时已取消）
-      expect(fixture.clock.pendingCount).assertEqual(1);
+      expect(fixture.timer.pendingCount).assertEqual(1);
 
-      fixture.clock.flush();
+      fixture.timer.flush();
       await drain();
 
       expect(fixture.opener.closed).assertDeepEquals([1]);
@@ -243,7 +243,7 @@ export default function windowCoordinatorTest(): void {
       // 令牌缺失：仍会尝试关闭一次，然后按兜底超时返回（不会永久挂住）
       expect(fixture.opener.closed).assertDeepEquals([99]);
 
-      fixture.clock.flush();
+      fixture.timer.flush();
       await pending;
 
       expect(fixture.log.warns.length).assertEqual(1);

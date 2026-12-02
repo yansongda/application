@@ -130,6 +130,16 @@ export const formatLocalDateTime = (iso: string): string => {
     `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
+/** 导出文件名：`mfa-backup-YYYYMMDD-HHmm.mfa`（内容为后端信封 JSON）。
+ * 放在本文件而不是文件通道里：它是纯函数（校验 / 单测与信封同源），
+ * `utils/BackupFile.ets` 只该承担 picker 与 fileIo。 */
+export const buildBackupFileName = (now: Date = new Date()): string => {
+  const date: string = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+  const time: string = `${pad(now.getHours())}${pad(now.getMinutes())}`;
+
+  return `mfa-backup-${date}-${time}.mfa`;
+};
+
 // --- 信封预检（只校验不消耗口令就能判定的事实：格式 / 类型 / 版本 / 条数上限 / 时间 / 文本规模）---
 
 interface RawMeta {

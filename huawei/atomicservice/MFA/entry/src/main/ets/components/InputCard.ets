@@ -32,7 +32,9 @@ export struct InputCard {
         Text(item.title)
           .fontWeight(FontWeight.Bold)
           .textAlign(TextAlign.Start)
-          .width($r('app.string.components_card_input_item_title_width'))
+          // 标题 : 内容 = 3 : 7（与 InfoCard 同一口径）。用 layoutWeight 而不是
+          // 「30% / 70% 的字符串资源」：后者把尺寸当成文案存在 string.json 里
+          .layoutWeight(3)
 
         // 提供 selectOptions 时渲染下拉单选（如摘要算法），否则维持文本输入
         if ('undefined' !== typeof item.selectOptions) {
@@ -52,9 +54,9 @@ export struct InputCard {
         } else {
           TextInput({
             placeholder: item.placeholder,
-            text: item.value!!
+            text: item.value
           })
-            .width($r('app.string.components_card_input_item_content_width'))
+            .layoutWeight(7)
             .type(item.options?.type ?? InputType.Normal)
             .maxLength(item.options?.maxLength ?? Infinity)
             .textAlign(TextAlign.End)
