@@ -3,7 +3,6 @@ import {
   collectTags,
   collectTagStats,
   countPinned,
-  countTag,
   filterItems,
   groupItems,
   ItemFilterKind,
@@ -96,14 +95,13 @@ export default function itemFilterTest(): void {
       expect(JSON.stringify(collectTags(all))).assertEqual(JSON.stringify(['工作', '开发', '个人']));
     });
 
-    it('count_tag_and_pinned', 0, () => {
-      expect(countTag(all, '工作')).assertEqual(2);
-      expect(countTag(all, '不存在')).assertEqual(0);
+    // 标签计数已统一走 collectTagStats（逐 tag 的 countTag 因零调用而删除）
+    it('count_pinned', 0, () => {
       expect(countPinned(all)).assertEqual(1);
     });
 
-    // 菜单用的一次性聚合：顺序与 collectTags 一致、计数与 countTag 一致
-    it('collect_tag_stats_matches_collect_tags_and_count_tag', 0, () => {
+    // 菜单用的一次性聚合：顺序与 collectTags 一致、计数与逐条统计一致
+    it('collect_tag_stats_matches_collect_tags_and_counts', 0, () => {
       const stats: TagStat[] = collectTagStats(all);
 
       expect(stats.length).assertEqual(3);
@@ -115,11 +113,20 @@ export default function itemFilterTest(): void {
       expect(stats[2].count).assertEqual(1);
 
       for (const stat of stats) {
-        expect(stat.count).assertEqual(countTag(all, stat.tag));
+        // 期望值就地算（不再依赖已删除的逐 tag countTag）：含该 tag 的条目数
+        let expected: number = 0;
+
+        for (const item of all) {
+          if (item.tags.includes(stat.tag)) {
+            expected += 1;
+          }
+        }
+
+        expect(stat.count).assertEqual(expected);
       }
     });
 
-    // 同一 item 内重复标签只计一次、空标签忽略（与 countTag / collectTags 语义一致）
+    // 同一 item 内重复标签只计一次、空标签忽略（与 collectTags 语义一致）
     it('collect_tag_stats_dedupes_within_item', 0, () => {
       const stats: TagStat[] = collectTagStats([
         view('1', 'A', 'a', ['工作', '工作', ''], false),
