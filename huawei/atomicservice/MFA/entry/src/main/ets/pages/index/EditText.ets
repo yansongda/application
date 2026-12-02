@@ -4,20 +4,10 @@ import { Totp } from '../../api/Totp';
 import { AppPagesName, LogDomain } from '../../App';
 import { IInfoCardJumpResult } from '../../components/InfoCard';
 import { ItemRuntime } from '../../models/totp/ItemRuntime';
+import { EditTextParams } from '../../types/EditText';
 import { Toast } from '../../utils/PromptAction';
 import { stringOf } from '../../utils/Resource';
 import { Store } from '../../utils/Store';
-
-// 编辑页路由参数：显式携带编辑模式，避免依赖路由名推断导致误写字段
-export class EditTextParams {
-  runtime: ItemRuntime | undefined = undefined;
-  isIssuer: boolean = true;
-
-  constructor(runtime: ItemRuntime | undefined, isIssuer: boolean) {
-    this.runtime = runtime;
-    this.isIssuer = isIssuer;
-  }
-}
 
 @Builder
 export function builder() {
@@ -25,7 +15,7 @@ export function builder() {
 }
 
 // 发行方 / 用户名编辑共用页：由 isIssuer 切换标题、占位符与提交字段。
-// 调用方按各自路由名 pushPathByName，参数为 EditTextParams（携带 runtime 与编辑模式）。
+// 调用方按各自路由名 pushPathByName，参数为 EditTextParams（条目 id + 编辑模式，见 types/EditText.ets）。
 @ComponentV2
 struct EditText {
   @Local
@@ -86,11 +76,12 @@ struct EditText {
     .onReady((context: NavDestinationContext) => {
       const params = context.pathInfo.param as EditTextParams | undefined;
 
-      if ('undefined' === typeof params || 'undefined' === typeof params.runtime) {
+      if ('undefined' === typeof params) {
         return;
       }
 
-      this.runtime = params.runtime;
+      // 路由参数只带 id：从 ItemsRuntime 取**同一个**运行时实例（不复制，理由见 types/EditText.ets）
+      this.runtime = Store.itemsRuntime().get(params.id);
       this.isIssuer = params.isIssuer;
       this.draft = this.currentValue();
       this.title = this.pageTitle();

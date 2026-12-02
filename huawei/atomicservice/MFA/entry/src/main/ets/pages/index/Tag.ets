@@ -1,21 +1,9 @@
 import { KeyboardAvoidMode, LoadingDialogV2 } from '@kit.ArkUI';
 import { Totp } from '../../api/Totp';
 import { IInfoCardJumpResult } from '../../components/InfoCard';
+import { TagParams } from '../../types/Tag';
 import { Toast } from '../../utils/PromptAction';
 import { Store } from '../../utils/Store';
-
-// 标签页路由参数：id + 当前标签 + 账号内已有标签（作为常用标签建议）
-export class TagParams {
-  id: string;
-  tags: string[];
-  suggestions: string[];
-
-  constructor(id: string, tags: string[], suggestions: string[]) {
-    this.id = id;
-    this.tags = [...tags];
-    this.suggestions = [...suggestions];
-  }
-}
 
 class TagChip {
   value: string;

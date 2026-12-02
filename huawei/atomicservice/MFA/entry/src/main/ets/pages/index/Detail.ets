@@ -4,8 +4,8 @@ import { ItemRuntime } from '../../models/totp/ItemRuntime';
 import { ItemsRuntime } from '../../models/totp/ItemsRuntime';
 import { AppPagesName, LogDomain } from '../../App';
 import { Totp } from '../../api/Totp';
-import { EditTextParams } from './EditText';
-import { TagParams } from './Tag';
+import { EditTextParams } from '../../types/EditText';
+import { TagParams } from '../../types/Tag';
 import { IInfoCardJumpResult, InfoCard, InfoCardItem } from '../../components/InfoCard';
 import { Clipboard } from '../../utils/Clipboard';
 import { collectTags } from '../../utils/ItemFilter';
@@ -79,13 +79,13 @@ struct Detail {
                 title: $r('app.string.index_page_issuer'),
                 value: this.runtime.issuer.length > 0 ? this.runtime.issuer :
                   $r('app.string.index_detail_page_value_unknown'),
-                eventClick: { action: AppPagesName.INDEX_EDIT_ISSUER, params: new EditTextParams(this.runtime, true) },
+                eventClick: { action: AppPagesName.INDEX_EDIT_ISSUER, params: new EditTextParams(this.runtime.id, true) },
               }),
               new InfoCardItem({
                 title: $r('app.string.index_page_username'),
                 value: this.runtime.username.length > 0 ? this.runtime.username :
                   $r('app.string.index_detail_page_value_unknown'),
-                eventClick: { action: AppPagesName.INDEX_EDIT_USERNAME, params: new EditTextParams(this.runtime, false) },
+                eventClick: { action: AppPagesName.INDEX_EDIT_USERNAME, params: new EditTextParams(this.runtime.id, false) },
               }),
             ]
           })
