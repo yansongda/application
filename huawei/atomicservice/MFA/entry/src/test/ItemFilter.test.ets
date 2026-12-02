@@ -59,6 +59,16 @@ export default function itemFilterTest(): void {
         .assertEqual(JSON.stringify([]));
     });
 
+    // 分词按任意空白（空格 / 制表符 / 换行）拆分，首尾空白不产生空 token（空 token 不能把结果过滤空）
+    it('filter_query_splits_on_any_whitespace', 0, () => {
+      expect(JSON.stringify(idsOf(filterItems(all, ItemFilterKind.ALL, '', 'alice\t工作'))))
+        .assertEqual(JSON.stringify(['1', '5']));
+      expect(JSON.stringify(idsOf(filterItems(all, ItemFilterKind.ALL, '', '  alice\n  开发  '))))
+        .assertEqual(JSON.stringify([]));
+      expect(JSON.stringify(idsOf(filterItems(all, ItemFilterKind.ALL, '', '   '))))
+        .assertEqual(JSON.stringify(['1', '2', '3', '4', '5']));
+    });
+
     it('filter_pinned_and_tag', 0, () => {
       expect(JSON.stringify(idsOf(filterItems(all, ItemFilterKind.PINNED, '', ''))))
         .assertEqual(JSON.stringify(['1']));

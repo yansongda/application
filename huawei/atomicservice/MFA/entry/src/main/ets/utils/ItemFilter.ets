@@ -98,12 +98,14 @@ export function decodeView(raw: object | undefined, grouped: boolean): StoredVie
   };
 }
 
-// 搜索分词：按空白拆分、归一化为小写；空串表示不过滤
+// 搜索分词：按**任意空白**（空格 / 制表符 / 换行）拆分，并统一转小写；空串表示不过滤。
+// 不用 `toLocaleLowerCase`：它在土耳其语区会把 `I` 变成无点 `ı`，同一份数据换语言就搜不到
+// （搜索是本地匹配，不涉及语言习惯，应当用与语言无关的 `toLowerCase`）。
 function queryTokens(query: string): string[] {
   const tokens: string[] = [];
 
-  for (const raw of query.trim().split(' ')) {
-    const token = raw.trim().toLocaleLowerCase();
+  for (const raw of query.split(/\s+/)) {
+    const token = raw.toLowerCase();
 
     if (token.length > 0) {
       tokens.push(token);
@@ -129,7 +131,7 @@ function matchesQuery(item: ItemView, tokens: string[]): boolean {
     let hit = false;
 
     for (const field of fields) {
-      if (field.toLocaleLowerCase().includes(token)) {
+      if (field.toLowerCase().includes(token)) {
         hit = true;
         break;
       }

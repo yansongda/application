@@ -7,6 +7,7 @@ import { AppStorageV2, LoadingDialogV2, PersistenceV2 } from '@kit.ArkUI';
 import { ListViewStatePrefs } from '../../models/totp/ListViewStatePrefs';
 import { ItemsRuntime } from '../../models/totp/ItemsRuntime';
 import { SecuritySync } from '../../models/security/Sync';
+import { FormBridge } from '../../models/form/FormBridge';
 
 @Builder
 export function builder() {
@@ -81,6 +82,13 @@ struct Delete {
 
               // 清空 TOTP 运行时：明文 secret 与算码定时器一并释放（否则旧账号的密钥一直驻留到进程退出）
               this.itemsRuntime.clearAll();
+
+              // 卡片快照也是本地缓存：账号已注销，卡片必须立即归零。
+              // 漏这一步的表现是「服务卡片在服务卡上长期显示上一个账号的账号数」——卡片进程只读快照，
+              // 且此后不再有登录态的刷新会走到 `FormBridge.sync`，重启也不会自愈。
+              if ('undefined' !== typeof context) {
+                FormBridge.sync(context, this.itemsRuntime.ids);
+              }
 
               // 清空栈后交给统一入口跳登录页。
               // throttle: false —— 这是**显式**跳转（用户刚注销），不能被「自动跳转节流」挡掉；

@@ -113,9 +113,6 @@ export default class EntryAbility extends UIAbility {
     Clock.instance().subscribe((nowMs: number): void => runtime.onTick(nowMs));
   }
 
-  onWindowStageDestroy(): void {
-  }
-
   onForeground(): void {
     // 回前台：立即推进一次 nowMs（不等下一个整秒）并恢复计时，`onTick` 会把退后台期间
     // 跨过的验证码重新算出来（端内算码为主，secret 缺失时由 ItemsRuntime 汇总一次服务端兜底）

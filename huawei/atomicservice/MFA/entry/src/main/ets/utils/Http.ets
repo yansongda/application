@@ -39,6 +39,23 @@ const isTimeout = (e: AxiosError): boolean => {
   return 'ECONNABORTED' === code || 'ETIMEDOUT' === code || message.toLowerCase().includes('timeout');
 };
 
+// 从响应体里读出后端信封（`{ code, message, data? }`）；读不出就返回 undefined。
+//
+// 为什么不能直接写 `response.data.code`：网关 / 反向代理 / 路由错误页会返回 HTML 或空 body，
+// 此时 `response.data` 是 string 或 null——对 null 取属性会抛 TypeError，用户看到的是
+// 「Cannot read property code of null」而不是「服务器响应异常」，排查时也会被误导。
+// 拦截器只负责「能不能读出一个业务码」，读不到就原样放行，形状判定统一交给
+// `api/request.ets#ensureEnvelope`（那才是「响应体是否合规」的唯一入口）。
+const envelopeOf = (response: AxiosResponse): Response<Object> | undefined => {
+  const body: Response<Object> | null | undefined = response.data as Response<Object> | null | undefined;
+
+  if ('undefined' === typeof body || null === body || 'number' !== typeof body.code) {
+    return undefined;
+  }
+
+  return body;
+};
+
 const notifyAuthExpired = (state: State): void => {
   if ('undefined' === typeof _authExpiredHandler) {
     return;
@@ -102,20 +119,25 @@ http.interceptors.response.use((response: AxiosResponse) => {
     response.config.url,
     response.config.method, JSON.stringify(response.data), JSON.stringify(response.performanceTiming));
 
-  const responseCode: number = response.data.code ?? -1;
+  const body: Response<Object> | undefined = envelopeOf(response);
+
+  // 形状不是后端信封：交给 `api/request.ets` 报「服务器响应异常」（这里不猜原因、不留假业务码）
+  if ('undefined' === typeof body) {
+    return response;
+  }
 
   // refresh_token 过期
-  if (CODE_REFRESH_EXPIRED.includes(responseCode)) {
+  if (CODE_REFRESH_EXPIRED.includes(body.code)) {
     notifyAuthExpired(State.REFRESH_TOKEN_EXPIRED);
 
-    return Promise.reject(new AuthExpiredError(response.data?.message ?? '登录状态已失效，请重新登录', responseCode));
+    return Promise.reject(new AuthExpiredError(body.message ?? '登录状态已失效，请重新登录', body.code));
   }
 
   // token 过期
-  if (CODE_TOKEN_EXPIRED.includes(responseCode)) {
+  if (CODE_TOKEN_EXPIRED.includes(body.code)) {
     notifyAuthExpired(State.NEED_REFRESH);
 
-    return Promise.reject(new AuthExpiredError(response.data?.message ?? '登录状态已失效，请重新登录', responseCode));
+    return Promise.reject(new AuthExpiredError(body.message ?? '登录状态已失效，请重新登录', body.code));
   }
 
   return response;
