@@ -8,6 +8,7 @@ import { ListViewStatePrefs } from '../../models/totp/ListViewStatePrefs';
 import { ItemsRuntime } from '../../models/totp/ItemsRuntime';
 import { SecuritySync } from '../../models/security/Sync';
 import { FormBridge } from '../../models/form/FormBridge';
+import { hostContext } from '../../utils/Context';
 import { Store } from '../../utils/Store';
 
 @Builder
@@ -72,7 +73,7 @@ struct Delete {
               // 首页的筛选/分组是针对已删账号的标签产生的，一并清掉，避免下一个账号继承；
               // 安全设置的「待上行」标记也要清：服务端副本已随账号删除，残留脏标记会让下一个登录的
               // 账号在 reconcile 时被本次的本地值覆盖（settings 本身是设备级偏好，保留）
-              const context = this.getUIContext().getHostContext();
+              const context = hostContext(this.getUIContext(), 'user_delete');
 
               if ('undefined' !== typeof context) {
                 ListViewStatePrefs.clear(context);

@@ -32,6 +32,7 @@ import { SingleFlight } from '../../utils/SingleFlight';
 import { RefreshPlan, RefreshPlanner } from '../../models/index/RefreshPlanner';
 import { LoadingLease } from '../../utils/dialog/WindowCoordinator';
 import { SessionGuard } from '../../utils/SessionGuard';
+import { hostContext } from '../../utils/Context';
 import { Store } from '../../utils/Store';
 
 @Builder
@@ -80,7 +81,7 @@ export struct Index {
       Toast.show({ message: $r('app.string.models_runtime_refresh_code_failed'), duration: 3000 });
     };
 
-    const context = this.getUIContext().getHostContext();
+    const context = hostContext(this.getUIContext(), 'index_restore_view');
 
     if ('undefined' === typeof context) {
       return;
@@ -388,7 +389,7 @@ export struct Index {
   }
 
   private async addByScan(): Promise<void> {
-    const context = this.getUIContext().getHostContext();
+    const context = hostContext(this.getUIContext(), 'index_scan');
 
     if ('undefined' === typeof context) {
       return;
@@ -450,7 +451,7 @@ export struct Index {
 
   // 视图状态落盘（搜索词不参与）：拿不到 context 时静默跳过，不把 UI 事件变成异常
   private saveListState(): void {
-    const context = this.getUIContext().getHostContext();
+    const context = hostContext(this.getUIContext(), 'index_save_view');
 
     if ('undefined' === typeof context) {
       return;
@@ -621,7 +622,7 @@ export struct Index {
 
   // 卡片快照同步（单入口）：账号列表变化后写 preferences 并主动推送最新数据到已添加的卡片
   private syncCards(): void {
-    const context = this.getUIContext().getHostContext();
+    const context = hostContext(this.getUIContext(), 'index_sync_cards');
 
     if ('undefined' === typeof context) {
       return;

@@ -13,6 +13,7 @@ import { SessionGuard } from '../utils/SessionGuard';
 import { SingleFlight } from '../utils/SingleFlight';
 import { LoadingLease } from '../utils/dialog/WindowCoordinator';
 import { topPageName } from '../utils/NavState';
+import { hostContext } from '../utils/Context';
 import { Store } from '../utils/Store';
 
 @Builder
@@ -159,7 +160,7 @@ struct Login {
       this.user.apply(user);
 
       // 安全设置调和（本地优先）：在用户信息回来之后做一次，之后不再用远端覆盖本地
-      const context = this.getUIContext().getHostContext();
+      const context = hostContext(this.getUIContext(), 'login_reconcile_security');
 
       if ('undefined' !== typeof context) {
         SecuritySync.reconcile(context, user.config?.mfa?.security);

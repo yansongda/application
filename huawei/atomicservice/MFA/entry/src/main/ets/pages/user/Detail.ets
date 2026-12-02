@@ -14,6 +14,7 @@ import { User as UserApi } from '../../api/User';
 import { App, AppPagesName, LogDomain } from '../../App';
 import { displayOr } from '../../utils/Display';
 import { BackupPageMode, BackupPageParams } from '../../types/Backup';
+import { hostContext } from '../../utils/Context';
 import { Store } from '../../utils/Store';
 
 @Builder
@@ -179,7 +180,7 @@ struct Detail {
 
     try {
       credential =
-        await Authorization.authenticateWithHuaweiID(['profile'], this.getUIContext().getHostContext());
+        await Authorization.authenticateWithHuaweiID(['profile'], hostContext(this.getUIContext(), 'authorize_profile'));
     } catch (e) {
       hilog.warn(LogDomain.PAGES, AppPagesName.USER_DETAIL, '华为账号授权失败或已取消: %{public}s', JSON.stringify(e));
 
@@ -268,11 +269,9 @@ struct Detail {
     // 模型真值不变，只能靠重建把视觉拨回原位（技术设计 R7）
     this.toggleRevision++;
 
-    const context = this.getUIContext().getHostContext();
+    const context = hostContext(this.getUIContext(), 'toggle_screen_protect');
 
     if ('undefined' === typeof context) {
-      hilog.warn(LogDomain.PAGES, AppPagesName.USER_DETAIL, 'toggle_screen_protect: context_undefined');
-
       return;
     }
     if (!this.privacyWindow.setEnabled(context, next)) {
@@ -291,11 +290,9 @@ struct Detail {
     // 同 toggleScreenProtect：无论成功、取消、验证失败还是退后台打断，都强制重建开关行（R7）
     this.toggleRevision++;
 
-    const context = this.getUIContext().getHostContext();
+    const context = hostContext(this.getUIContext(), 'toggle_app_lock');
 
     if ('undefined' === typeof context) {
-      hilog.warn(LogDomain.PAGES, AppPagesName.USER_DETAIL, 'toggle_app_lock: context_undefined');
-
       return;
     }
     if (next) {

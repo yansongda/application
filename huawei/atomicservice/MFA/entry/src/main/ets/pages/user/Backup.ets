@@ -28,6 +28,7 @@ import { buildBackupFileName, BackupFile, FilePickOutcome, FilePickResult, FileS
 import { Dialog, Toast } from '../../utils/PromptAction';
 import { LoadingLease } from '../../utils/dialog/WindowCoordinator';
 import { AuthExpiredError, HttpError, toError } from '../../utils/Errors';
+import { hostContext } from '../../utils/Context';
 import { Store } from '../../utils/Store';
 
 @Builder
@@ -289,7 +290,7 @@ struct BackupPage {
       return;
     }
 
-    const context = this.getUIContext().getHostContext();
+    const context = hostContext(this.getUIContext(), 'backup_save_file');
 
     if ('undefined' === typeof context) {
       return;
@@ -484,7 +485,7 @@ struct BackupPage {
   }
 
   private async pickBackupFile(): Promise<void> {
-    const context = this.getUIContext().getHostContext();
+    const context = hostContext(this.getUIContext(), 'backup_pick_file');
 
     if ('undefined' === typeof context) {
       return;
@@ -574,7 +575,7 @@ struct BackupPage {
 
       this.itemsCount = this.itemsRuntime.ids.length;
 
-      const context = this.getUIContext().getHostContext();
+      const context = hostContext(this.getUIContext(), 'backup_reload_items');
 
       if ('undefined' !== typeof context) {
         FormBridge.sync(context, this.itemsRuntime.ids);
