@@ -7,7 +7,7 @@
 import axios, { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from '@ohos/axios';
 import { App, AppEnv, HttpDomain, LogDomain } from '../App';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { AuthExpiredError, HttpError } from './Errors';
+import { AuthExpiredError, HttpError } from '../utils/Errors';
 import { stringOf } from './Resource';
 import { State } from '../types/Session';
 

@@ -12,7 +12,7 @@ import {
   normalizePeriod,
   remainingOf,
   stepOf
-} from '../main/ets/utils/Totp';
+} from '../main/ets/utils/TotpParams';
 import { AlignedTicker, TimerSource } from '../main/ets/utils/Ticker';
 
 // 时钟基准（2023-11-15T06:13:20Z）：与真实时区无关，所有断言都是相对值

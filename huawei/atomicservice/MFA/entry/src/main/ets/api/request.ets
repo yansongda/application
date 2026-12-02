@@ -3,7 +3,7 @@
 // 之前 20 个方法各自 `if (0 === code && data)` + `new HttpError(...)`，判定标准还不一致
 // （create/detail 用 `data.id`、其余用 code）。统一后新增接口只需一行。
 import { AxiosRequestConfig, AxiosResponse } from '@ohos/axios';
-import http, { Response } from '../utils/Http';
+import http, { Response } from '../infra/Http';
 import { HttpError } from '../utils/Errors';
 
 // 响应体形状校验：后端约定 `{ code, message, data? }`。

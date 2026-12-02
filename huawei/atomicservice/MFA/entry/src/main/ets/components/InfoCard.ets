@@ -1,5 +1,5 @@
 import { Header } from './Header';
-import { navPages } from '../utils/NavState';
+import { navPages } from '../infra/NavState';
 
 @ComponentV2
 export struct InfoCard {

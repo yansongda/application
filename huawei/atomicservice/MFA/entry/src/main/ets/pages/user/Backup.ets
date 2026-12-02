@@ -20,16 +20,17 @@ import {
   BackupPageMode,
   BackupPageParams
 } from '../../types/Backup';
+import { buildBackupFileName } from '../../models/Backup';
 import { ItemsRuntime } from '../../models/totp/ItemsRuntime';
 import { ItemsRepo } from '../../models/totp/ItemsRepo';
 import { FormBridge } from '../../models/form/FormBridge';
-import { Clipboard } from '../../utils/Clipboard';
-import { buildBackupFileName, BackupFile, FilePickOutcome, FilePickResult, FileSaveOutcome } from '../../utils/BackupFile';
-import { Dialog, Toast } from '../../utils/PromptAction';
+import { Clipboard } from '../../infra/Clipboard';
+import { BackupFile, FilePickOutcome, FilePickResult, FileSaveOutcome } from '../../infra/BackupFile';
+import { Dialog, Toast } from '../../infra/PromptAction';
 import { LoadingLease } from '../../utils/dialog/WindowCoordinator';
 import { AuthExpiredError, HttpError, toError } from '../../utils/Errors';
-import { hostContext } from '../../utils/Context';
-import { Store } from '../../utils/Store';
+import { hostContext } from '../../infra/Context';
+import { Store } from '../../infra/Store';
 
 @Builder
 export function builder() {

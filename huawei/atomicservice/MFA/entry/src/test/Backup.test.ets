@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@ohos/hypium';
 import {
   BackupParseError,
+  buildBackupFileName,
   checkExportPassword,
   checkImportPassword,
   formatLocalDateTime,
@@ -135,6 +136,14 @@ export default function backupTest(): void {
 
     it('format_falls_back_to_raw', 0, () => {
       expect(formatLocalDateTime('not-a-time')).assertEqual('not-a-time');
+    });
+
+    // 导出文件名是纯函数（原先埋在 utils/BackupFile.ets 的 picker/fileIo 旁边，无法本地单测）：
+    // 格式变了对用户的直接影响是「不知道哪个文件是最新的备份」
+    it('backup_file_name_is_stable', 0, () => {
+      expect(buildBackupFileName(new Date(2026, 0, 5, 8, 7))).assertEqual('mfa-backup-20260105-0807.mfa');
+      expect(buildBackupFileName(new Date(2026, 11, 31, 23, 59)))
+        .assertEqual('mfa-backup-20261231-2359.mfa');
     });
   });
 

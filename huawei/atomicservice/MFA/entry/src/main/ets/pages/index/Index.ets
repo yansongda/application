@@ -6,7 +6,7 @@ import {
   LoadingDialogV2
 } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { Dialog, Toast } from '../../utils/PromptAction';
+import { Dialog, Toast } from '../../infra/PromptAction';
 import { AppPagesName, LogDomain } from '../../App';
 import { SortRequestItem, Totp } from '../../api/Totp';
 import { scanBarcode } from '@kit.ScanKit';
@@ -31,10 +31,10 @@ import { AuthExpiredError, errorMessage } from '../../utils/Errors';
 import { SingleFlight } from '../../utils/SingleFlight';
 import { RefreshPlan, RefreshPlanner } from '../../models/index/RefreshPlanner';
 import { LoadingLease } from '../../utils/dialog/WindowCoordinator';
-import { SessionGuard } from '../../utils/SessionGuard';
-import { hostContext } from '../../utils/Context';
-import { Store } from '../../utils/Store';
-import { navPages } from '../../utils/NavState';
+import { SessionGuard } from '../../infra/SessionGuard';
+import { hostContext } from '../../infra/Context';
+import { Store } from '../../infra/Store';
+import { navPages } from '../../infra/NavState';
 
 @Builder
 export function builder() {

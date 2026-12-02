@@ -3,10 +3,10 @@ import { Authorization } from '../models/Auth';
 import { AppLock } from '../models/security/AppLock';
 import { AppPagesName, LogDomain } from '../App';
 import { LockScreen } from '../components/LockScreen';
-import { SessionGuard } from '../utils/SessionGuard';
+import { SessionGuard } from '../infra/SessionGuard';
 import { State } from '../types/Session';
-import { Store } from '../utils/Store';
-import { navPages } from '../utils/NavState';
+import { Store } from '../infra/Store';
+import { navPages } from '../infra/NavState';
 
 @Entry
 @ComponentV2

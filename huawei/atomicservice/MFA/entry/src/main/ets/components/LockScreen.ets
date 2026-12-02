@@ -2,8 +2,8 @@
 // 不触碰导航栈（底层 Navigation 保持挂载），因此无法被返回键/弹栈绕过。
 import { userAuth } from '@kit.UserAuthenticationKit';
 import { AppLock, VerifyOutcome } from '../models/security/AppLock';
-import { hostContext } from '../utils/Context';
-import { Toast } from '../utils/PromptAction';
+import { hostContext } from '../infra/Context';
+import { Toast } from '../infra/PromptAction';
 
 @ComponentV2
 export struct LockScreen {

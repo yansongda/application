@@ -2,7 +2,7 @@
 
 > 本文是 `AGENTS.md` 的细则。硬约束与命令见 `AGENTS.md`。
 
-- **三层职责**：`utils/dialog/WindowCoordinator.ets`（**纯逻辑**：单飞 / 租约 / 打开代号 / 等真实退场 / 打开超时 / 看门狗；ArkUI 调用与定时器全部注入，可在 `entry/src/test` 单测）→ `utils/PromptAction.ets`（唯一门面 `Dialog` / `Toast`，只负责把 ArkUI 的 `openCustomDialog` / `closeCustomDialog` 注入协调器）→ 页面 / `utils/SessionGuard.ets`（只决定「认证失效 → 是否跳登录页、跳几次、何时跳」）。**页面不要直接调 `promptAction`**，也不要绕过门面使用协调器。
+- **三层职责**：`utils/dialog/WindowCoordinator.ets`（**纯逻辑**：单飞 / 租约 / 打开代号 / 等真实退场 / 打开超时 / 看门狗；ArkUI 调用与定时器全部注入，可在 `entry/src/test` 单测）→ `infra/PromptAction.ets`（唯一门面 `Dialog` / `Toast`，只负责把 ArkUI 的 `openCustomDialog` / `closeCustomDialog` 注入协调器）→ 页面 / `infra/SessionGuard.ets`（只决定「认证失效 → 是否跳登录页、跳几次、何时跳」）。**页面不要直接调 `promptAction`**，也不要绕过门面使用协调器。
 - **loading 用租约**：`const lease = await Dialog.openLoading(builder)` → 必须 `await lease.release()`（`Dialog.execute` / `Toast.execute` 内部已配对）。同一时刻全局只有一个 loading 窗口，引用归零才真正关闭；租约带打开代号，`closeAllAsync()` 之后迟到的 release 是空操作，**不会误关下一轮窗口**。禁止再引入「页面自己开 / 自己关」的第二套计数。
 - **重试 / 失败框走 `Dialog.openAlert`**（单槽位 + 并发串行化）。打开 loading 前协调器会先**主动关掉** alert 并等它真正退场，因此重试按钮的 action 里直接调用即可，**禁止再写 `setTimeout` 延迟**。
 - **等待退场不要用固定时间片**：打开时注册 `onDidDisappear`（`promptAction.BaseDialogOptions`，**@since 12**；本项目 compatibleSdkVersion 23），按真实回调返回，仅在回调缺失时用 500ms 兜底。四个必须遵守的细节：
@@ -18,7 +18,7 @@
   - `Authorization.refreshOnly()`：**非登录页只能用这个**（只续期，绝不拉起华为账号授权）。
   - `Authorization.ensure(state)`：**只允许登录页调用**——它在 `refresh_token` 失效时会降级 `login()`，也就是会拉起华为账号授权；从别的页面调用会与 `SessionGuard` 的跳转形成两条并发登录链路（两次 `loginWithHuaweiID` + 两次 `access-token/login`，服务端 upsert 互相覆盖）。
   - 登录页用 `SingleFlight` 做重入锁；成功路径 `await lease.release()` 之后再 `popIfSelf()`（只关栈顶登录页，避免返回手势后误关下层页）。
-- **导航栈读取统一走 `utils/NavState.ets`**（`navPages` / `loginInStack` / `topPageName`），禁止自行 `AppStorageV2.connect(NavPathStack)` 后判断登录页。
+- **导航栈读取统一走 `infra/NavState.ets`**（`navPages` / `loginInStack` / `topPageName`），禁止自行 `AppStorageV2.connect(NavPathStack)` 后判断登录页。
 - **首页 `pages/index/Index.ets` 的 `onActive` 刷新有门禁**：`SessionGuard.isLoginVisible()` 或 `Authorization.state() !== NORMAL` 直接返回；**例外**是 `NEED_REFRESH` 且本地还有 `refresh_token` → `renewThenRefresh()` 用 `refreshOnly()` 静默续期后再静默刷新（避免「回到首页既不刷新也不续期」，要等第一个请求拿到 1000 才闪一下登录页）。已有条目时 `refresh(true)` 静默刷新（不弹 loading），首屏与下拉刷新才用 loading；`refresh` 用 `SingleFlight`（`run` 共享在飞任务、`enqueue` 补一次带 loading 的刷新），下拉刷新会真正等待同一次请求。**「共享还是补一次」的判定不在页面里**：`models/index/RefreshPlanner.ets`（纯逻辑 + 单测）根据「有没有在飞任务 + 在飞的/本次的 silent」返回 `START / SHARE / ENQUEUE`，页面只负责按结论执行与弹窗。`renewThenRefresh` 的静默续期同样用 `SingleFlight`，不要再手写 `renewing` 布尔位。**排序态（`isSortMode`）既不刷新也不消费卡片意图**：刷新会冲掉拖拽顺序，意图门禁必须收在 `consumeFormIntent()` 内部（`@Monitor('formIntent.version')` 那条路径不经过 `onActive`）；挂起的意图由 `saveSort()` 成功后补一次 `consumeFormIntent()` 消费（退出排序态的出口只有它，不补就只能等下一次前后台切换）。**`interactive` 与 `silent` 是两件事**：本地无条目时即使静默刷新也要弹 loading，失败也必须给提示（否则是「空列表 + 一次 loading + 什么都没有」）。
 - **单飞统一用 `utils/SingleFlight.ets`**（`busy` / `run` / `enqueue`），不要再手写布尔位：布尔位靠 `finally` 或每个分支手动复位，漏一处就永久卡住。需要「共享 / 补一次」这类三态决策时，把它抽成返回枚举的纯函数（样板：`models/index/RefreshPlanner.ets`）。
 - **派生视图用 `@Computed` getter，不要在 `build()` 里用普通方法重复计算**：`ListView` / `Toolbar` 的可见列表、分组、标签计数都是「snapshot → filter → sort」，单次 build 会被读多次（`isNoMatch` + `items()`），普通方法等于算 2 遍；`@Computed` 在依赖（条目 `@Trace` 字段 / 筛选 / 搜索词）未变时直接复用。**`@Computed` getter 内只能读状态，不能写**。

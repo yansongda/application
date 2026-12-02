@@ -5,10 +5,10 @@ import { AppPagesName, LogDomain } from '../../App';
 import { IInfoCardJumpResult } from '../../components/InfoCard';
 import { ItemRuntime } from '../../models/totp/ItemRuntime';
 import { EditTextParams } from '../../types/EditText';
-import { Toast } from '../../utils/PromptAction';
-import { stringOf } from '../../utils/Resource';
-import { Store } from '../../utils/Store';
-import { navPages } from '../../utils/NavState';
+import { Toast } from '../../infra/PromptAction';
+import { stringOf } from '../../infra/Resource';
+import { Store } from '../../infra/Store';
+import { navPages } from '../../infra/NavState';
 
 @Builder
 export function builder() {

@@ -27,16 +27,7 @@ export interface FilePickResult {
   text?: string;
 }
 
-const pad = (value: number): string => value < 10 ? `0${value}` : `${value}`;
-
-/** 推荐命名 mfa-backup-YYYYMMDD-HHmm.mfa（内容为后端信封 JSON）。 */
-export const buildBackupFileName = (now: Date = new Date()): string => {
-  const date: string = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
-  const time: string = `${pad(now.getHours())}${pad(now.getMinutes())}`;
-
-  return `mfa-backup-${date}-${time}.mfa`;
-};
-
+// 文件名由 `models/Backup.ets#buildBackupFileName` 生成（纯函数，随信封一起单测）
 export class BackupFile {
   static async saveText(context: common.Context, text: string, fileName: string): Promise<FileSaveOutcome> {
     try {

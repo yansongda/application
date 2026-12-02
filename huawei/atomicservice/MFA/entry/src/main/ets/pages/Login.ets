@@ -2,20 +2,20 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppPagesName, LogDomain } from '../App';
 import { Authorization } from '../models/Auth';
 import { AdvancedDialogV2Button, AlertDialogV2, LoadingDialogV2 } from '@kit.ArkUI';
-import { Dialog } from '../utils/PromptAction';
+import { Dialog } from '../infra/PromptAction';
 import { User } from '../models/User';
 import { User as UserApi } from '../api/User';
 import { SecuritySync } from '../models/security/Sync';
 import { AuthExpiredError } from '../utils/Errors';
 import { LoginPageParams } from '../types/Login';
 import { State } from '../types/Session';
-import { SessionGuard } from '../utils/SessionGuard';
+import { SessionGuard } from '../infra/SessionGuard';
 import { SingleFlight } from '../utils/SingleFlight';
 import { LoadingLease } from '../utils/dialog/WindowCoordinator';
-import { topPageName } from '../utils/NavState';
-import { hostContext } from '../utils/Context';
-import { Store } from '../utils/Store';
-import { navPages } from '../utils/NavState';
+import { topPageName } from '../infra/NavState';
+import { hostContext } from '../infra/Context';
+import { Store } from '../infra/Store';
+import { navPages } from '../infra/NavState';
 
 @Builder
 export function builder() {

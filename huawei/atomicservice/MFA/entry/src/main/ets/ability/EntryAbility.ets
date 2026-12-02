@@ -9,17 +9,17 @@ import { Clock } from '../models/totp/Clock';
 import { bindClockPort } from '../models/totp/ClockPort';
 import { Totp } from '../api/Totp';
 import { IItem } from '../types/Item';
-import { loginInStack, navPages } from '../utils/NavState';
+import { loginInStack, navPages } from '../infra/NavState';
 import { FormIntent } from '../models/form/FormIntent';
 import { FormRoute } from '../models/form/FormRoute';
 import { MainTheme } from '../themes/Main';
 import { AppLock } from '../models/security/AppLock';
 import { PrivacyWindow } from '../models/security/PrivacyWindow';
 import { SecuritySync } from '../models/security/Sync';
-import { configureHttp } from '../utils/Http';
-import { SessionGuard } from '../utils/SessionGuard';
-import { Store } from '../utils/Store';
-import { bindUIContext } from '../utils/Context';
+import { configureHttp } from '../infra/Http';
+import { SessionGuard } from '../infra/SessionGuard';
+import { Store } from '../infra/Store';
+import { bindUIContext } from '../infra/Context';
 import { State } from '../types/Session';
 
 export default class EntryAbility extends UIAbility {

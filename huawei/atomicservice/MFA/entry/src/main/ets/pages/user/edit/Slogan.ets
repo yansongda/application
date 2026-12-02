@@ -1,12 +1,12 @@
-import { Toast } from '../../../utils/PromptAction';
+import { Toast } from '../../../infra/PromptAction';
 import { KeyboardAvoidMode, LoadingDialogV2 } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppPagesName, LogDomain } from '../../../App';
 import { User as UserApi } from '../../../api/User';
 import { User } from '../../../models/User';
 import { IInfoCardJumpResult } from '../../../components/InfoCard';
-import { Store } from '../../../utils/Store';
-import { navPages } from '../../../utils/NavState';
+import { Store } from '../../../infra/Store';
+import { navPages } from '../../../infra/NavState';
 
 @Builder
 export function builder() {

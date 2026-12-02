@@ -16,7 +16,7 @@ import { LogDomain } from '../App';
 import { UIContext } from '@kit.ArkUI';
 import { PromptAction as OhosPromptAction } from '@ohos.arkui.UIContext';
 import promptAction from '@ohos.promptAction';
-import { AuthExpiredError, errorMessage, toError } from './Errors';
+import { AuthExpiredError, errorMessage, toError } from '../utils/Errors';
 import { loginInStack } from './NavState';
 import { uiContext } from './Context';
 import {
@@ -26,7 +26,7 @@ import {
   WindowLogger,
   WindowOpener,
   WindowTimings
-} from './dialog/WindowCoordinator';
+} from '../utils/dialog/WindowCoordinator';
 
 // 关窗兜底：正常情况下 `onDidDisappear` 会立即回调；系统异常 / 回调缺失时最多等这么久。
 // （SDK 明确写了「退场动画被打断，例如同时触发弹窗关闭和页面切换」时该回调不触发，

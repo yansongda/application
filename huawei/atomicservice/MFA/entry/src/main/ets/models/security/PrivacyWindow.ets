@@ -20,7 +20,7 @@ import { Context } from '@kit.AbilityKit';
 import { AppStorageV2, window } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { LogDomain } from '../../App';
-import { KEY_SECURITY_PRIVACY_WINDOW, Prefs } from '../../utils/Prefs';
+import { KEY_SECURITY_PRIVACY_WINDOW, Prefs } from '../../infra/Prefs';
 
 // 用户设置默认开 = fail-closed（用户在不知情时被截屏的风险 > 自己被挡的风险）
 const DEFAULT_PRIVACY_WINDOW: boolean = true;

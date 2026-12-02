@@ -1,16 +1,16 @@
 import { User as UserApi } from '../../api/User';
 import { Config, User } from '../../models/User';
 import { Authorization } from '../../models/Auth';
-import { Toast } from '../../utils/PromptAction';
-import { SessionGuard } from '../../utils/SessionGuard';
+import { Toast } from '../../infra/PromptAction';
+import { SessionGuard } from '../../infra/SessionGuard';
 import { LoadingDialogV2 } from '@kit.ArkUI';
 import { ListViewStatePrefs } from '../../models/totp/ListViewStatePrefs';
 import { ItemsRuntime } from '../../models/totp/ItemsRuntime';
 import { SecuritySync } from '../../models/security/Sync';
 import { FormBridge } from '../../models/form/FormBridge';
-import { hostContext } from '../../utils/Context';
-import { Store } from '../../utils/Store';
-import { navPages } from '../../utils/NavState';
+import { hostContext } from '../../infra/Context';
+import { Store } from '../../infra/Store';
+import { navPages } from '../../infra/NavState';
 
 @Builder
 export function builder() {

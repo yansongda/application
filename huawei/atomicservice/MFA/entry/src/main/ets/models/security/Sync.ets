@@ -17,9 +17,9 @@ import { LogDomain } from '../../App';
 import { User as UserApi } from '../../api/User';
 import { Authorization } from '../Auth';
 import { SingleFlight } from '../../utils/SingleFlight';
-import { Store } from '../../utils/Store';
+import { Store } from '../../infra/Store';
 import { IMfaConfigSecurity } from '../../types/User';
-import { KEY_SECURITY_DIRTY, Prefs, PrefsInstance } from '../../utils/Prefs';
+import { KEY_SECURITY_DIRTY, Prefs, PrefsInstance } from '../../infra/Prefs';
 import { AppLock } from './AppLock';
 import { PrivacyWindow } from './PrivacyWindow';
 

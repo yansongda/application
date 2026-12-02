@@ -2,8 +2,8 @@ import { KeyboardAvoidMode, LoadingDialogV2 } from '@kit.ArkUI';
 import { Totp } from '../../api/Totp';
 import { IInfoCardJumpResult } from '../../components/InfoCard';
 import { TagParams } from '../../types/Tag';
-import { Toast } from '../../utils/PromptAction';
-import { navPages } from '../../utils/NavState';
+import { Toast } from '../../infra/PromptAction';
+import { navPages } from '../../infra/NavState';
 
 class TagChip {
   value: string;

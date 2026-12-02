@@ -11,8 +11,8 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { LogDomain } from '../../App';
 import { shouldRelock, shouldDebounceVerify } from '../../utils/AppLockPolicy';
-import { KEY_SECURITY_APP_LOCK, Prefs } from '../../utils/Prefs';
-import { stringOf } from '../../utils/Resource';
+import { KEY_SECURITY_APP_LOCK, Prefs } from '../../infra/Prefs';
+import { stringOf } from '../../infra/Resource';
 
 // 用户设置默认关：开启后「重新打开或离开 1 分钟后」需验证身份
 const DEFAULT_APP_LOCK: boolean = false;

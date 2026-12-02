@@ -2,14 +2,14 @@ import { LoadingDialogV2 } from '@kit.ArkUI';
 import { InputCard, InputCardItem } from '../../components/InputCard';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppPagesName, LogDomain } from '../../App';
-import { Toast } from '../../utils/PromptAction';
+import { Toast } from '../../infra/PromptAction';
 import { Totp } from '../../api/Totp';
 import { OtpAuthParams, OTPAuthURI, OtpType, Secret } from '@yansongda/otp';
-import { ALGORITHM_NAMES, MAX_DIGITS, MIN_DIGITS, normalizeAlgorithm } from '../../utils/Totp';
+import { ALGORITHM_NAMES, MAX_DIGITS, MIN_DIGITS, normalizeAlgorithm } from '../../utils/TotpParams';
 import { Header } from '../../components/Header';
-import { navPages } from '../../utils/NavState';
+import { navPages } from '../../infra/NavState';
 
-// 摘要算法下拉选项：合法域的唯一来源是 utils/Totp.ets（与 normalizeAlgorithm 同一份清单）
+// 摘要算法下拉选项：合法域的唯一来源是 utils/TotpParams.ets（与 normalizeAlgorithm 同一份清单）
 const ALGORITHM_OPTIONS: SelectOption[] = ALGORITHM_NAMES.map((name: string): SelectOption => {
   const option: SelectOption = { value: name };
 

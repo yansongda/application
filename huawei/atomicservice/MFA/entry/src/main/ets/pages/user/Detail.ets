@@ -9,13 +9,13 @@ import { AppLock, VerifyOutcome } from '../../models/security/AppLock';
 import { SecuritySync } from '../../models/security/Sync';
 import { ItemsRuntime } from '../../models/totp/ItemsRuntime';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { Dialog, Toast } from '../../utils/PromptAction';
+import { Dialog, Toast } from '../../infra/PromptAction';
 import { User as UserApi } from '../../api/User';
 import { App, AppPagesName, LogDomain } from '../../App';
 import { displayOr } from '../../utils/Display';
 import { BackupPageMode, BackupPageParams } from '../../types/Backup';
-import { hostContext } from '../../utils/Context';
-import { Store } from '../../utils/Store';
+import { hostContext } from '../../infra/Context';
+import { Store } from '../../infra/Store';
 
 @Builder
 export function builder() {

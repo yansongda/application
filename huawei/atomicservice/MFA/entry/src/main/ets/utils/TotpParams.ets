@@ -1,6 +1,7 @@
 // TOTP **参数与时间窗**的唯一真相源（纯函数集合，无 ArkUI / 网络 / preferences 依赖，可在 `entry/src/test` 单测）。
 //
-// 注意：本文件是纯函数模块，与 `api/Totp.ets`（接口类 `Totp`）没有任何关系——同目录同名只是巧合。
+// 命名：本文件曾叫 `utils/Totp.ets`，与 `api/Totp.ets`（接口类 `Totp`）同名不同物，每次改动都要先确认
+// 改的是哪个——故改名为 `TotpParams.ets`（本文件只承载 TOTP 参数与时间窗的纯函数）。
 //
 // 一条不变量串起本文件全部内容：**period 必须是正整数秒**。
 // - `normalizePeriod` / `normalizeDigits` / `normalizeAlgorithm` / `normalizeConfig` 负责**保证**它
