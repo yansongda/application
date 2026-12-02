@@ -77,10 +77,10 @@ export struct Index {
   // 冷启动恢复筛选/分组：拿不到 context 时用默认视图（不阻塞页面）
   aboutToAppear(): void {
     // 算码 / 服务端兜底的失败只由 ItemsRuntime 汇总上报一次（不再是每条目各弹一次）；
-    // 模型层不 import Toast，提示形式由页面决定。Index 是常驻页面（详情/帮助/备份都在它上方），
-    // 所以这里的接线在本进程内一直有效。
-    this.itemsRuntime.onError = (message: ResourceStr): void => {
-      Toast.show({ message: message, duration: 3000 });
+    // 模型层不 import Toast / 资源，提示文案与形式由页面决定（模型侧只声明「失败了」）。
+    // Index 是常驻页面（详情/帮助/备份都在它上方），所以这里的接线在本进程内一直有效。
+    this.itemsRuntime.onError = (): void => {
+      Toast.show({ message: $r('app.string.models_runtime_refresh_code_failed'), duration: 3000 });
     };
 
     const context = this.getUIContext().getHostContext();

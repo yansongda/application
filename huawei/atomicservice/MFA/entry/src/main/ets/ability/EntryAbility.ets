@@ -6,6 +6,10 @@ import { LogDomain } from '../App';
 import { User } from '../models/User';
 import { ItemsRuntime } from '../models/totp/ItemsRuntime';
 import { Clock } from '../models/totp/Clock';
+import { bindClockPort } from '../models/totp/ClockPort';
+import { Totp } from '../api/Totp';
+import { IItem } from '../types/Item';
+import { loginInStack } from '../utils/NavState';
 import { FormIntent } from '../models/form/FormIntent';
 import { FormRoute } from '../models/form/FormRoute';
 import { MainTheme } from '../themes/Main';
@@ -101,6 +105,9 @@ export default class EntryAbility extends UIAbility {
 
   // 秒级时钟接线（全应用唯一）：全局 1 个 ticker 每秒推进 `nowMs`，并驱动 `ItemsRuntime#onTick`
   // 重算到期验证码。起停只由前后台回调驱动，页面切换不参与计时。
+  //
+  // 这里也是模型层「不 import ArkUI / 导航 / api」的代价承受点：时钟端口、算码门禁、
+  // 服务端兜底数据源三项注入都在这一处完成（模型侧只声明 `ClockPort` / `gate` / `fetchItems`）
   private wireClock(): void {
     if (this._clockWired) {
       return;
@@ -108,9 +115,15 @@ export default class EntryAbility extends UIAbility {
 
     this._clockWired = true;
 
+    const clock: Clock = Clock.instance();
+
+    bindClockPort(clock);
+
     const runtime: ItemsRuntime = AppStorageV2.connect(ItemsRuntime, () => new ItemsRuntime())!;
 
-    Clock.instance().subscribe((nowMs: number): void => runtime.onTick(nowMs));
+    runtime.gate = (): boolean => !loginInStack();
+    runtime.fetchItems = (): Promise<IItem[]> => Totp.all();
+    clock.subscribe((nowMs: number): void => runtime.onTick(nowMs));
   }
 
   onForeground(): void {

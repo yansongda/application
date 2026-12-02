@@ -12,7 +12,7 @@ import { TOTP } from '@yansongda/otp';
 import { LogDomain } from '../../App';
 import { IItem, IItemConfig, NormConfig } from '../../types/Item';
 import { DEFAULT_PERIOD, normalizeConfig, remainingOf, stepOf } from '../../utils/Totp';
-import { Clock } from './Clock';
+import { clockPort } from './ClockPort';
 
 const TAG: string = 'models/runtime';
 
@@ -143,9 +143,6 @@ export class ItemRuntime {
 
   private _config: NormConfig = normalizeConfig(undefined);
 
-  // 时钟实例只取一次：`remaining` 每帧都要读，`Clock.instance()` 内部是一次 AppStorageV2 查找
-  private readonly _clock: Clock = Clock.instance();
-
   // 归一化配置：period / digits / algorithm 全部确定值，UI 直接读，不需要兜底
   public get config(): NormConfig {
     return this._config;
@@ -169,9 +166,10 @@ export class ItemRuntime {
   }
 
   // 当前窗口剩余整秒 ∈ [1, period]：**纯派生**自全局时钟，每秒随 nowMs 自动刷新。
-  // 不变量：这里只能读状态，不能写状态、不能算码（否则与「派生」语义冲突）。
+  // 不变量：这里只能读状态，不能算码（否则与「派生」语义冲突）。
+  // 每次读都经 `clockPort()` 取（不缓存到字段）：本对象可能在接线前就被构造，缓存会永久拿到兜底实现
   public get remaining(): number {
-    return remainingOf(this._clock.nowMs, this._config.period);
+    return remainingOf(clockPort().nowMs, this._config.period);
   }
 
   // 最近一次「尝试过端内算码」的窗口序号：同一窗口内不重复尝试（失败也不每秒重试 / 每秒打一条日志）
@@ -215,8 +213,8 @@ export class ItemRuntime {
       return false;
     }
 
-    // 用真实现在（`Clock#now()`）而不是 tick 值：tick 值最多少 1 秒，边界处会把本格有效的码判成过期
-    if (stepOf(issuedAtMs, this._config.period) !== stepOf(this._clock.now(), this._config.period)) {
+    // 用真实现在（`clockPort().now()`）而不是 tick 值：tick 值最多少 1 秒，边界处会把本格有效的码判成过期
+    if (stepOf(issuedAtMs, this._config.period) !== stepOf(clockPort().now(), this._config.period)) {
       return false;
     }
 

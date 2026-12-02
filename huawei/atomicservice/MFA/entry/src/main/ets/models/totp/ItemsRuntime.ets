@@ -1,24 +1,26 @@
 // TOTP 条目集合运行时：id 顺序（@Trace，供列表 Repeat 使用）+ 条目运行时映射 + **全应用唯一**的算码驱动。
 //
 // 分层（与本目录其它模型一致）：
-// - 时间：`models/totp/Clock.ets`（唯一秒级定时器）；
+// - 时间：`models/totp/ClockPort.ets`（端口，真实实现是 `Clock.ets` 的全局秒级时钟）；
 // - 算码：本类每 tick 遍历条目，让到期的条目端内重算（`ItemRuntime#refreshIfNeeded`）；
-// - 兜底：本端算不了（无 secret / 算码异常）的条目在**同一 tick 内汇总**，只发一次 `/totp/all`，
+// - 兜底：本端算不了（无 secret / 算码异常）的条目在**同一 tick 内汇总**，只发一次兜底请求，
 //   避免历史实现「每条目各发一次 /totp/detail」的 N 倍请求与 N 条失败提示；
 // - 提示：本类不 import 任何 UI 模块，失败经 `onError` 回调交给页面（由 `pages/index/Index.ets` 接线）。
+//
+// **本类不 import ArkUI / 导航 / api 层**：算码门禁（`gate`）与服务端数据源（`fetchItems`）均为注入，
+// 由 `EntryAbility.wireClock()` 一次性接线。历史实现直接 `import loginInStack` + `Totp.all()`，
+// 使「批量兜底 / 失败节流」这类最易出错的行为完全无法在本地单测里跑。
 //
 // 注意：本类**不再**提供 start/stop/resume —— 起停只有一个入口（`Clock.attach/detach`，
 // 由 EntryAbility 的前后台回调驱动）。页面切换不参与计时，因此不会出现「详情页压住列表时表停了」。
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { LogDomain } from '../../App';
-import { Totp } from '../../api/Totp';
 import { IItem } from '../../types/Item';
 import { AuthExpiredError, toError } from '../../utils/Errors';
 import { ItemView } from '../../utils/ItemFilter';
-import { loginInStack } from '../../utils/NavState';
 import { SingleFlight } from '../../utils/SingleFlight';
+import { clockPort } from './ClockPort';
 import { ItemRuntime, RefreshOutcome } from './ItemRuntime';
-import { Clock } from './Clock';
 
 const TAG: string = 'models/items_runtime';
 // 兜底失败提示的最小间隔：断网时每 30s 一次的验证码周期不该变成每 30s 一次的气泡
@@ -43,9 +45,20 @@ export class ItemsRuntime {
     }
   }
 
-  // 失败提示的出口：由页面接线（模型不 import Toast；也保证同一波失败只提示一次）
-  onError: (message: ResourceStr) => void = () => {
+  // 失败提示的出口：由页面接线（模型不 import Toast / 资源，文案属于页面）。
+  // 同一波失败只提示一次（由 `reportFailure` 的节流保证）。
+  onError: () => void = (): void => {
   };
+
+  // 算码门禁：返回 false 时本 tick 不算码、也不发兜底请求（登录页在栈中时不后台空转）。
+  // 由 `EntryAbility.wireClock()` 接线成 `() => !loginInStack()`；默认放行（算码是纯本地行为）
+  gate: () => boolean = (): boolean => true;
+
+  // 服务端兜底数据源（默认由接线方注入 `Totp.all`）。
+  // 做成注入而不是直接 import：① 模型不依赖 api 层；② 「同一 tick 内 N 个条目失败只发 1 次请求」
+  // 这条关键行为可以在单测里用假数据源验证。未接线时显式失败（而不是默默什么都不做）
+  fetchItems: () => Promise<IItem[]> =
+    (): Promise<IItem[]> => Promise.reject(new Error('ItemsRuntime.fetchItems 未接线'));
 
   @Trace
   private _ids: string[] = [];
@@ -57,8 +70,8 @@ export class ItemsRuntime {
   // 每秒驱动一次（由 EntryAbility 把 Clock 与本方法接线）：
   // 只有「时间窗变了」的条目才会真正重算，因此这里每秒的成本是一次整数除法比较。
   onTick(nowMs: number): void {
-    // 登录页在栈中说明正在重新认证：不要算码、也不要发兜底请求（会在登录页背后空转）
-    if (loginInStack() || this._ids.length <= 0) {
+    // 门禁（默认放行）：登录页在栈中说明正在重新认证，不要算码、也不要发兜底请求
+    if (!this.gate() || this._ids.length <= 0) {
       return;
     }
 
@@ -106,7 +119,7 @@ export class ItemsRuntime {
     // 新增即算码：不能只等下一次 tick，否则新条目最多白 1 秒；
     // 创建响应里已带回验证码，只有连它都没有时才发兜底请求。
     // 用真实现在而不是 tick 值：后者最多少 1 秒，窗口边界上会把码算成上一格
-    const nowMs: number = Clock.instance().now();
+    const nowMs: number = clockPort().now();
 
     if (this.refresh(runtime, item, nowMs, nowMs)) {
       this.fallbackFromServer([runtime], nowMs);
@@ -163,11 +176,11 @@ export class ItemsRuntime {
   //
   // 不用「逐条 delete / add」：那会对 `@Trace _ids` 写 N+1 次，每次都通知列表重建。
   // 这里一次性重建映射与 id 顺序，只写一次 `_ids`（配合 setter 的等值短路，数据没变时零通知）。
-  reload(items: Iterable<IItem>, issuedAtMs: number = Clock.instance().now()): void {
+  reload(items: Iterable<IItem>, issuedAtMs: number = clockPort().now()): void {
     const nextItems: IItem[] = Array.from(items);
     // 两时刻必须分开：`nowMs` 是响应到达时刻（算算当前该显示哪一格的码），
     // `issuedAtMs` 是请求发起时刻（服务端返回的码属于哪一格）
-    const nowMs: number = Clock.instance().now();
+    const nowMs: number = clockPort().now();
     const nextIds: string[] = [];
     const nextRuntimes: Map<string, ItemRuntime> = new Map();
     const needServer: ItemRuntime[] = [];
@@ -248,7 +261,7 @@ export class ItemsRuntime {
       this._fallbackIssuedAt = issuedAtMs;
       hilog.info(LogDomain.MODELS, TAG, 'fallback: count=%{public}d', targets.length);
 
-      return Totp.all();
+      return this.fetchItems();
     }).then((items: IItem[]): void => {
       // 请求成功 = 网络恢复：这里是失败提示节流的**唯一**复位点（端内算码成功不算数）
       this._lastErrorAt = 0;
@@ -288,10 +301,10 @@ export class ItemsRuntime {
 
     this._lastErrorAt = nowMs;
 
-    if (loginInStack()) {
+    if (!this.gate()) {
       return;
     }
 
-    this.onError($r('app.string.models_runtime_refresh_code_failed'));
+    this.onError();
   }
 }
