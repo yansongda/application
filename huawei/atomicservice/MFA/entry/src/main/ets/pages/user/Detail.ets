@@ -1,5 +1,5 @@
 import { authentication } from '@kit.AccountKit';
-import { AdvancedDialogV2Button, AlertDialogV2, AppStorageV2, LoadingDialogV2, PersistenceV2 } from '@kit.ArkUI';
+import { AdvancedDialogV2Button, AlertDialogV2, LoadingDialogV2 } from '@kit.ArkUI';
 import { InfoCard, InfoCardItem } from '../../components/InfoCard';
 import { SettingCard } from '../../components/SettingCard';
 import { User } from '../../models/User';
@@ -9,24 +9,25 @@ import { AppLock, VerifyOutcome } from '../../models/security/AppLock';
 import { SecuritySync } from '../../models/security/Sync';
 import { ItemsRuntime } from '../../models/totp/ItemsRuntime';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { Dialog, Toast } from '../../utils/PromptAction';
+import { Dialog, Toast } from '../../infra/PromptAction';
 import { User as UserApi } from '../../api/User';
 import { App, AppPagesName, LogDomain } from '../../App';
 import { displayOr } from '../../utils/Display';
 import { BackupPageMode, BackupPageParams } from '../../types/Backup';
+import { hostContext } from '../../infra/Context';
+import { Store } from '../../infra/Store';
 
 @Builder
 export function builder() {
-  Detail()
+  UserDetailPage()
 }
 
 @ComponentV2
-struct Detail {
+struct UserDetailPage {
   @Local
-  private user: User =
-    PersistenceV2.globalConnect({ type: User, defaultCreator: () => new User() })!;
+  private user: User = Store.user();
   @Local
-  private itemsRuntime: ItemsRuntime = AppStorageV2.connect(ItemsRuntime, () => new ItemsRuntime())!;
+  private itemsRuntime: ItemsRuntime = Store.itemsRuntime();
   @Local
   private privacyWindow: PrivacyWindow = PrivacyWindow.instance();
   @Local
@@ -179,7 +180,7 @@ struct Detail {
 
     try {
       credential =
-        await Authorization.authenticateWithHuaweiID(['profile'], this.getUIContext().getHostContext());
+        await Authorization.authenticateWithHuaweiID(['profile'], hostContext(this.getUIContext(), 'authorize_profile'));
     } catch (e) {
       hilog.warn(LogDomain.PAGES, AppPagesName.USER_DETAIL, '华为账号授权失败或已取消: %{public}s', JSON.stringify(e));
 
@@ -268,11 +269,9 @@ struct Detail {
     // 模型真值不变，只能靠重建把视觉拨回原位（技术设计 R7）
     this.toggleRevision++;
 
-    const context = this.getUIContext().getHostContext();
+    const context = hostContext(this.getUIContext(), 'toggle_screen_protect');
 
     if ('undefined' === typeof context) {
-      hilog.warn(LogDomain.PAGES, AppPagesName.USER_DETAIL, 'toggle_screen_protect: context_undefined');
-
       return;
     }
     if (!this.privacyWindow.setEnabled(context, next)) {
@@ -291,11 +290,9 @@ struct Detail {
     // 同 toggleScreenProtect：无论成功、取消、验证失败还是退后台打断，都强制重建开关行（R7）
     this.toggleRevision++;
 
-    const context = this.getUIContext().getHostContext();
+    const context = hostContext(this.getUIContext(), 'toggle_app_lock');
 
     if ('undefined' === typeof context) {
-      hilog.warn(LogDomain.PAGES, AppPagesName.USER_DETAIL, 'toggle_app_lock: context_undefined');
-
       return;
     }
     if (next) {

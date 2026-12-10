@@ -1,25 +1,27 @@
-import { Toast } from '../../../utils/PromptAction';
-import { AppStorageV2, KeyboardAvoidMode, LoadingDialogV2, PersistenceV2 } from '@kit.ArkUI';
+import { Toast } from '../../../infra/PromptAction';
+import { KeyboardAvoidMode, LoadingDialogV2 } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppPagesName, LogDomain } from '../../../App';
 import { User as UserApi } from '../../../api/User';
 import { User } from '../../../models/User';
 import { IInfoCardJumpResult } from '../../../components/InfoCard';
+import { Store } from '../../../infra/Store';
+import { navPages } from '../../../infra/NavState';
 
 @Builder
 export function builder() {
-  Slogan()
+  SloganPage()
 }
 
 @ComponentV2
-struct Slogan {
+struct SloganPage {
+  // 聚焦态（与发行方/用户名编辑页同一口径）：聚焦时标题收进导航栏，未聚焦时页面内显示大标题
   @Local
-  private title: Resource | undefined = $r('app.string.user_detail_edit_slogan_page_title');
+  private isFocused: boolean = false;
   @Local
   private slogan: string = '';
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
-  private user: User =
-    PersistenceV2.globalConnect({ type: User, defaultCreator: () => new User() })!;
+  private pages: NavPathStack = navPages();
+  private user: User = Store.user();
 
   aboutToAppear(): void {
     this.getUIContext().setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
@@ -32,7 +34,7 @@ struct Slogan {
     NavDestination() {
       Flex({ direction: FlexDirection.Column }) {
         Column({ space: $r('app.integer.column_space_biggest') }) {
-          if (!this.title) {
+          if (!this.isFocused) {
             Text($r('app.string.user_detail_edit_slogan_page_title'))
               .fontWeight(FontWeight.Bold)
               .fontSize(30)
@@ -41,14 +43,14 @@ struct Slogan {
 
           TextInput({
             placeholder: $r('app.string.user_detail_edit_slogan_page_placeholder'),
-            text: this.slogan!!,
+            text: this.slogan,
           })
             .defaultFocus(true)
             .onFocus(() => {
-              this.title = $r('app.string.user_detail_edit_slogan_page_title');
+              this.isFocused = true;
             })
             .onBlur(() => {
-              this.title = undefined;
+              this.isFocused = false;
             })
         }
 
@@ -90,7 +92,7 @@ struct Slogan {
   @Builder
   titleBuilder() {
     Row() {
-      Text(this.title)
+      Text(this.isFocused ? $r('app.string.user_detail_edit_slogan_page_title') : '')
         .fontWeight(FontWeight.Bold)
         .fontSize(20)
         .margin({ left: 10 })

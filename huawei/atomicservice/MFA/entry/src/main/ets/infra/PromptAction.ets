@@ -13,19 +13,20 @@
 // - 认证失效（AuthExpiredError）的跳转由 `SessionGuard` 负责，门面只会跳过重试框与失败 toast。
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { LogDomain } from '../App';
-import { AppStorageV2, UIContext } from '@kit.ArkUI';
+import { UIContext } from '@kit.ArkUI';
 import { PromptAction as OhosPromptAction } from '@ohos.arkui.UIContext';
 import promptAction from '@ohos.promptAction';
-import { AuthExpiredError, errorMessage, toError } from './Errors';
+import { AuthExpiredError, errorMessage, toError } from '../utils/Errors';
 import { loginInStack } from './NavState';
+import { uiContext } from './Context';
 import {
-  Clock,
   LoadingLease,
+  TimerPort,
   WindowCoordinator,
   WindowLogger,
   WindowOpener,
   WindowTimings
-} from './dialog/WindowCoordinator';
+} from '../utils/dialog/WindowCoordinator';
 
 // 关窗兜底：正常情况下 `onDidDisappear` 会立即回调；系统异常 / 回调缺失时最多等这么久。
 // （SDK 明确写了「退场动画被打断，例如同时触发弹窗关闭和页面切换」时该回调不触发，
@@ -51,7 +52,7 @@ class PromptAction {
   // 现在改为「记日志 + 跳过本次弹窗」——弹窗缺失是可接受的降级，流程中断不是。
   static get action(): OhosPromptAction | undefined {
     if ('undefined' === typeof PromptAction._action) {
-      const context: UIContext | undefined = AppStorageV2.connect(UIContext);
+      const context: UIContext | undefined = uiContext();
 
       if ('undefined' === typeof context) {
         hilog.error(LogDomain.UTILS, 'utils/prompt_action', 'UIContext 尚未注册，跳过本次弹窗');
@@ -66,7 +67,8 @@ class PromptAction {
   }
 }
 
-class ArkClock implements Clock {
+// 系统定时器实现（注入给协调器；命名不用 Clock 以免与 models/totp 的秒级时钟混淆）
+class ArkTimer implements TimerPort {
   after(delayMs: number, action: () => void): number {
     return setTimeout(action, delayMs);
   }
@@ -115,7 +117,7 @@ class ArkWindowOpener implements WindowOpener<CustomBuilder> {
 }
 
 const windows: WindowCoordinator<CustomBuilder> =
-  new WindowCoordinator<CustomBuilder>(new ArkWindowOpener(), new ArkClock(), new ArkWindowLogger(), TIMINGS);
+  new WindowCoordinator<CustomBuilder>(new ArkWindowOpener(), new ArkTimer(), new ArkWindowLogger(), TIMINGS);
 
 export class Dialog {
   // 打开（或复用）全局单飞 loading。

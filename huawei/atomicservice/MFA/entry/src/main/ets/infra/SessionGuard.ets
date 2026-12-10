@@ -12,7 +12,7 @@ import { LoginPageParams } from '../types/Login';
 import { State } from '../types/Session';
 import { Dialog } from './PromptAction';
 import { loginInStack, navPages } from './NavState';
-import { SessionThrottle } from './SessionThrottle';
+import { SessionThrottle } from '../utils/SessionThrottle';
 
 export interface RedirectOptions {
   // 是否走「自动跳转」节流（1s 去抖 + 60s/3 次上限）。默认 true。

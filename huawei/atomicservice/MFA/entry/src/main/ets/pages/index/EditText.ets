@@ -1,38 +1,33 @@
-import { AppStorageV2, KeyboardAvoidMode, LoadingDialogV2 } from '@kit.ArkUI';
+import { KeyboardAvoidMode, LoadingDialogV2 } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { Totp } from '../../api/Totp';
 import { AppPagesName, LogDomain } from '../../App';
 import { IInfoCardJumpResult } from '../../components/InfoCard';
 import { ItemRuntime } from '../../models/totp/ItemRuntime';
-import { Toast } from '../../utils/PromptAction';
-import { stringOf } from '../../utils/Resource';
-
-// 编辑页路由参数：显式携带编辑模式，避免依赖路由名推断导致误写字段
-export class EditTextParams {
-  runtime: ItemRuntime | undefined = undefined;
-  isIssuer: boolean = true;
-
-  constructor(runtime: ItemRuntime | undefined, isIssuer: boolean) {
-    this.runtime = runtime;
-    this.isIssuer = isIssuer;
-  }
-}
+import { EditTextParams } from '../../types/EditText';
+import { Toast } from '../../infra/PromptAction';
+import { stringOf } from '../../infra/Resource';
+import { Store } from '../../infra/Store';
+import { navPages } from '../../infra/NavState';
 
 @Builder
 export function builder() {
-  EditText()
+  EditTextPage()
 }
 
 // 发行方 / 用户名编辑共用页：由 isIssuer 切换标题、占位符与提交字段。
-// 调用方按各自路由名 pushPathByName，参数为 EditTextParams（携带 runtime 与编辑模式）。
+// 调用方按各自路由名 pushPathByName，参数为 EditTextParams（条目 id + 编辑模式，见 types/EditText.ets）。
 @ComponentV2
-struct EditText {
+struct EditTextPage {
+  // 聚焦态：聚焦时标题收进导航栏（小标题），未聚焦时在页面内显示大标题。
+  // 原实现用 `title` 字段同时承担「文案」与「是否聚焦」两个语义（focus 置值、blur 置 undefined，
+  // 再由 `if (!this.title)` 决定是否显示大标题），读起来像 bug
   @Local
-  private title: Resource | undefined = undefined;
+  private isFocused: boolean = false;
   @Local
   private draft: string = '';
   private isIssuer: boolean = true;
-  private pages: NavPathStack = AppStorageV2.connect(NavPathStack, () => new NavPathStack())!;
+  private pages: NavPathStack = navPages();
   private runtime: ItemRuntime | undefined = undefined;
 
   aboutToAppear(): void {
@@ -43,7 +38,7 @@ struct EditText {
     NavDestination() {
       Flex({ direction: FlexDirection.Column }) {
         Column({ space: $r('app.integer.column_space_biggest') }) {
-          if (!this.title) {
+          if (!this.isFocused) {
             Text(this.pageTitle())
               .fontWeight(FontWeight.Bold)
               .fontSize($r('app.float.title_font_size'))
@@ -59,10 +54,10 @@ struct EditText {
               this.draft = value;
             })
             .onFocus(() => {
-              this.title = this.pageTitle();
+              this.isFocused = true;
             })
             .onBlur(() => {
-              this.title = undefined;
+              this.isFocused = false;
             })
         }
 
@@ -85,14 +80,14 @@ struct EditText {
     .onReady((context: NavDestinationContext) => {
       const params = context.pathInfo.param as EditTextParams | undefined;
 
-      if ('undefined' === typeof params || 'undefined' === typeof params.runtime) {
+      if ('undefined' === typeof params) {
         return;
       }
 
-      this.runtime = params.runtime;
+      // 路由参数只带 id：从 ItemsRuntime 取**同一个**运行时实例（不复制，理由见 types/EditText.ets）
+      this.runtime = Store.itemsRuntime().get(params.id);
       this.isIssuer = params.isIssuer;
       this.draft = this.currentValue();
-      this.title = this.pageTitle();
     })
     .onWillHide(() => {
       this.runtime = undefined;
@@ -109,7 +104,7 @@ struct EditText {
   @Builder
   titleBuilder() {
     Row() {
-      Text(this.title)
+      Text(this.isFocused ? this.pageTitle() : '')
         .fontWeight(FontWeight.Bold)
         .fontSize($r('app.float.subtitle_font_size'))
         .margin({ left: 10 })

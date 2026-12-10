@@ -2,7 +2,7 @@ import { Context } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { LogDomain } from '../../App';
 import { decodeView, encodeFilter, StoredFilter, StoredView } from '../../utils/ItemFilter';
-import { KEY_INDEX_FILTER, KEY_INDEX_GROUPED, Prefs, PrefsInstance } from '../../utils/Prefs';
+import { KEY_INDEX_FILTER, KEY_INDEX_GROUPED, Prefs, PrefsInstance } from '../../infra/Prefs';
 import { ListViewState } from './ListViewState';
 
 // 首页筛选 / 分组视图的落盘：单库 `mfa` 的 `index.filter`（object：kind + tag）与 `index.grouped`（boolean）。

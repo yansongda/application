@@ -1,19 +1,25 @@
 import { AbilityConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { AppStorageV2, PersistenceV2, ThemeControl, UIContext, window } from '@kit.ArkUI';
+import { ThemeControl, window } from '@kit.ArkUI';
 import { Authorization } from '../models/Auth';
 import { LogDomain } from '../App';
 import { User } from '../models/User';
 import { ItemsRuntime } from '../models/totp/ItemsRuntime';
 import { Clock } from '../models/totp/Clock';
+import { bindClockPort } from '../models/totp/ClockPort';
+import { Totp } from '../api/Totp';
+import { IItem } from '../types/Item';
+import { loginInStack, navPages } from '../infra/NavState';
 import { FormIntent } from '../models/form/FormIntent';
 import { FormRoute } from '../models/form/FormRoute';
 import { MainTheme } from '../themes/Main';
 import { AppLock } from '../models/security/AppLock';
 import { PrivacyWindow } from '../models/security/PrivacyWindow';
 import { SecuritySync } from '../models/security/Sync';
-import { configureHttp } from '../utils/Http';
-import { SessionGuard } from '../utils/SessionGuard';
+import { configureHttp } from '../infra/Http';
+import { SessionGuard } from '../infra/SessionGuard';
+import { Store } from '../infra/Store';
+import { bindUIContext } from '../infra/Context';
 import { State } from '../types/Session';
 
 export default class EntryAbility extends UIAbility {
@@ -28,8 +34,7 @@ export default class EntryAbility extends UIAbility {
     // 网络层只负责发现认证失效并通过回调通知；token 也从这里注入，Http 不再 import 模型/UI
     configureHttp({
       token: (): string | undefined => {
-        const authorization: Authorization =
-          PersistenceV2.globalConnect({ type: Authorization, defaultCreator: () => new Authorization() })!;
+        const authorization: Authorization = Store.authorization();
 
         return authorization.accessToken;
       },
@@ -51,7 +56,7 @@ export default class EntryAbility extends UIAbility {
       return;
     }
 
-    const shared: FormIntent = AppStorageV2.connect(FormIntent, () => new FormIntent())!;
+    const shared: FormIntent = Store.formIntent();
 
     shared.route = route;
     shared.createdAt = Date.now();
@@ -76,12 +81,13 @@ export default class EntryAbility extends UIAbility {
         return;
       }
 
-      PersistenceV2.globalConnect({ type: Authorization, defaultCreator: () => new Authorization() });
-      PersistenceV2.globalConnect({ type: User, defaultCreator: () => new User() })
+      // 单例提前建立（单例契约见 utils/Store.ets）：页面装配前先把手持状态连上
+      Store.authorization();
+      Store.user();
 
       try {
-        AppStorageV2.connect(UIContext, () => windowStage.getMainWindowSync().getUIContext());
-        AppStorageV2.connect(NavPathStack, () => new NavPathStack());
+        bindUIContext(windowStage.getMainWindowSync().getUIContext());
+        navPages();
       } catch (error) {
         hilog.error(LogDomain.ABILITY, 'ability/EntryAbility', '存储基础应用运行数据失败. Cause: %{public}s',
           JSON.stringify(error));
@@ -101,6 +107,9 @@ export default class EntryAbility extends UIAbility {
 
   // 秒级时钟接线（全应用唯一）：全局 1 个 ticker 每秒推进 `nowMs`，并驱动 `ItemsRuntime#onTick`
   // 重算到期验证码。起停只由前后台回调驱动，页面切换不参与计时。
+  //
+  // 这里也是模型层「不 import ArkUI / 导航 / api」的代价承受点：时钟端口、算码门禁、
+  // 服务端兜底数据源三项注入都在这一处完成（模型侧只声明 `ClockPort` / `gate` / `fetchItems`）
   private wireClock(): void {
     if (this._clockWired) {
       return;
@@ -108,12 +117,15 @@ export default class EntryAbility extends UIAbility {
 
     this._clockWired = true;
 
-    const runtime: ItemsRuntime = AppStorageV2.connect(ItemsRuntime, () => new ItemsRuntime())!;
+    const clock: Clock = Clock.instance();
 
-    Clock.instance().subscribe((nowMs: number): void => runtime.onTick(nowMs));
-  }
+    bindClockPort(clock);
 
-  onWindowStageDestroy(): void {
+    const runtime: ItemsRuntime = Store.itemsRuntime();
+
+    runtime.gate = (): boolean => !loginInStack();
+    runtime.fetchItems = (): Promise<IItem[]> => Totp.all();
+    clock.subscribe((nowMs: number): void => runtime.onTick(nowMs));
   }
 
   onForeground(): void {

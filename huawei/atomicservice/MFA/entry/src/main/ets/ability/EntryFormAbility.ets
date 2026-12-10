@@ -5,7 +5,7 @@ import { Want } from '@kit.AbilityKit';
 import { FormExtensionAbility, formBindingData, formInfo } from '@kit.FormKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { LogDomain } from '../App';
-import { Snapshot, SnapshotData } from '../utils/Form';
+import { Snapshot, SnapshotData } from '../models/form/FormBridge';
 import { FormBridge } from '../models/form/FormBridge';
 
 export default class EntryFormAbility extends FormExtensionAbility {

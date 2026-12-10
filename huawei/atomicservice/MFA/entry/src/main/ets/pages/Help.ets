@@ -1,11 +1,11 @@
 // 使用帮助页：静态说明，4 个小节（添加账号/使用卡片/多设备同步/安全说明），每节一张白底圆角卡片，整页可滚动。
 @Builder
 export function builder() {
-  Help()
+  HelpPage()
 }
 
 @ComponentV2
-struct Help {
+struct HelpPage {
   build() {
     NavDestination() {
       Scroll() {

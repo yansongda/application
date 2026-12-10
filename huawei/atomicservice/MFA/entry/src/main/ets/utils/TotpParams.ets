@@ -1,6 +1,7 @@
 // TOTP **参数与时间窗**的唯一真相源（纯函数集合，无 ArkUI / 网络 / preferences 依赖，可在 `entry/src/test` 单测）。
 //
-// 注意：本文件是纯函数模块，与 `api/Totp.ets`（接口类 `Totp`）没有任何关系——同目录同名只是巧合。
+// 命名：本文件曾叫 `utils/Totp.ets`，与 `api/Totp.ets`（接口类 `Totp`）同名不同物，每次改动都要先确认
+// 改的是哪个——故改名为 `TotpParams.ets`（本文件只承载 TOTP 参数与时间窗的纯函数）。
 //
 // 一条不变量串起本文件全部内容：**period 必须是正整数秒**。
 // - `normalizePeriod` / `normalizeDigits` / `normalizeAlgorithm` / `normalizeConfig` 负责**保证**它
@@ -24,6 +25,13 @@ export const DEFAULT_PERIOD: number = 30;
 export const DEFAULT_DIGITS: number = 6;
 export const DEFAULT_ALGORITHM: OtpAlgorithm = OtpAlgorithm.SHA1;
 
+// ── 合法域（唯一来源）──
+// 创建页的下拉选项、输入校验与下面的 `normalize*` 必须共用这一份：
+// 分成两份的后果是「下拉里能选 SHA512，但脏值回落成 SHA1」这种静默错算。
+export const ALGORITHM_NAMES: string[] = ['SHA1', 'SHA256', 'SHA512'];
+export const MIN_DIGITS: number = 6;
+export const MAX_DIGITS: number = 8;
+
 // 与后端 Totp::period() 一致：仅正整数秒合法
 export function normalizePeriod(period: number | undefined): number {
   if ('number' === typeof period && Number.isFinite(period) && Number.isInteger(period) && period > 0) {
@@ -35,7 +43,7 @@ export function normalizePeriod(period: number | undefined): number {
 
 // 与后端 Totp::digits() 一致：仅 6~8 位合法，其余按默认值算码
 export function normalizeDigits(digits: number | undefined): number {
-  if ('number' === typeof digits && Number.isInteger(digits) && digits >= 6 && digits <= 8) {
+  if ('number' === typeof digits && Number.isInteger(digits) && digits >= MIN_DIGITS && digits <= MAX_DIGITS) {
     return digits;
   }
 

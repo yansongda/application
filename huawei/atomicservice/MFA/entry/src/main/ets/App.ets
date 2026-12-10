@@ -52,13 +52,16 @@ export class App {
 
     const clientId = App.getMetadata('client_id');
 
-    if ('undefined' === typeof clientId) {
-      hilog.warn(LogDomain.UTILS, 'utils/app', 'metadata 中不存在 client_id');
+    // 缺失时 fail-fast：空 clientId 会把「应用配置错误」变成后端的一次参数异常
+    //（third_id 为空），现象是「登录页反复失败」且日志里看不出根因。
+    // 这条路径只在 metadata 配置丢失（打包 / 合并清单出错）时才会走到。
+    if ('undefined' === typeof clientId || 0 === clientId.length) {
+      hilog.error(LogDomain.UTILS, 'utils/app', 'metadata 中不存在 client_id');
 
-      return '';
+      throw new Error('应用配置异常，请重新安装后重试');
     }
 
-    App._clientId = clientId
+    App._clientId = clientId;
 
     return clientId;
   }
@@ -88,11 +91,20 @@ export class App {
         bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_METADATA
     );
 
-    hilog.info(LogDomain.UTILS, 'utils/app', 'metadata 获取信息: %{public}s',
-      JSON.stringify(bundleInfo.appInfo.metadataArray));
+    // 未申请 GET_BUNDLE_INFO_WITH_METADATA / 系统裁剪时该字段可能缺失（d.ts 声明为非可选，
+    // 但运行时并不保证），缺失时直接对 undefined 调 `.find` 会在启动期抛 TypeError
+    const metadataArray: Array<bundleManager.ModuleMetadata> | undefined = bundleInfo.appInfo.metadataArray;
 
-    return bundleInfo.appInfo.metadataArray
-      .find(item => item.moduleName === module)?.metadata
-      .find(metadata => metadata.name === name)?.value;
+    if ('undefined' === typeof metadataArray) {
+      hilog.warn(LogDomain.UTILS, 'utils/app', 'bundleInfo 未返回 metadataArray');
+
+      return undefined;
+    }
+
+    hilog.info(LogDomain.UTILS, 'utils/app', 'metadata 获取信息: %{public}s', JSON.stringify(metadataArray));
+
+    return metadataArray
+      .find((item: bundleManager.ModuleMetadata): boolean => item.moduleName === module)?.metadata
+      .find((metadata: bundleManager.Metadata): boolean => metadata.name === name)?.value;
   }
 }
