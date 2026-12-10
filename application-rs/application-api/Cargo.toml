@@ -28,7 +28,7 @@ chrono = { workspace = true }
 ulid = { workspace = true }
 
 tokio = { version = "1.54.1", features = ["full"] }
-salvo = { version = "1.2.1", features = ["cors", "request-id", "logging", "catch-panic", "timeout", "compression", "size-limiter"] }
+salvo = { version = "1.3.0", features = ["cors", "request-id", "logging", "catch-panic", "timeout", "compression", "size-limiter"] }
 futures-util = { version = "0.3.34" }
 bytes = { version = "1.12.2" }
 
@@ -39,7 +39,7 @@ totp-rs = { version = "6.0.0", features = ["otpauth"] }
 
 aes-gcm = { version = "0.11.1" }
 base64 = { version = "0.23.1" }
-getrandom = { version = "0.4.3" }
+getrandom = { version = "0.4.4" }
 pbkdf2 = { version = "0.13.0", features = ["hmac"] }
-sha2 = { version = "0.11.1" }
+sha2 = { version = "0.11.3" }
 zeroize = { version = "1.9.2" }
