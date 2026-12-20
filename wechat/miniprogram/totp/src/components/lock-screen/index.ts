@@ -1,4 +1,4 @@
-import { unlock, VerifyOutcome, verify } from "@utils/app-lock";
+import { unlock, verify, VerifyOutcome } from "@utils/app-lock";
 import Toast from "tdesign-miniprogram/toast/index";
 
 // 锁屏遮罩：由页面在 locked 时条件渲染，不占路由、不碰导航栈。

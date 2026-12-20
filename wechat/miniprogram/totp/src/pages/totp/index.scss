@@ -241,7 +241,7 @@
     }
 
     // flex 声明放在更具体的 .menu-row-active .menu-label 之前：两者属性不相交，
-    // 顺序调整不影响级联，但可避免 biome 2.6 的 noDescendingSpecificity 警告
+    // 顺序调整不影响级联，保持选择器特异性升序约定（原 biome noDescendingSpecificity）
     .menu-label {
       flex: 1;
     }

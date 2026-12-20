@@ -3,8 +3,8 @@ import { HttpError } from "@models/error";
 import { ensureAuthenticated } from "@utils/app";
 import {
   setEnabled as setAppLockEnabled,
-  VerifyOutcome,
   verify as verifyAppLock,
+  VerifyOutcome,
 } from "@utils/app-lock";
 import error from "@utils/error";
 import { withLoading } from "@utils/loading";
