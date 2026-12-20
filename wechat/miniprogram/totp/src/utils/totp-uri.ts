@@ -7,13 +7,14 @@
 
 import error from "@utils/error";
 import {
-  OTPAuthURI,
   type OtpAuthParams,
+  OTPAuthURI,
   OtpError,
   OtpErrorCode,
   OtpType,
   Secret,
 } from "@yansongda/miniprogram-otp";
+
 import type { TotpAlgorithm } from "../types/totp";
 
 export interface TotpUriInput {

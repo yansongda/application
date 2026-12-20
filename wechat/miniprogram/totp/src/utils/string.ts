@@ -5,7 +5,7 @@ export function substr(data: string, maxWidth?: number): string {
 
   for (let i = 0; i < data.length; i++) {
     const char = data[i];
-    // biome-ignore lint: 就是需要检测中文
+    // eslint-disable-next-line no-control-regex -- 就是需要检测中文
     const charWidth = /[^\x00-\xff]/.test(char) ? 2 : 1;
 
     nextWidth += charWidth;

@@ -23,13 +23,7 @@ export interface RequestQuery {
 
 export interface RequestData {
   [key: string]:
-    | number
-    | string
-    | object
-    | number[]
-    | string[]
-    | object[]
-    | undefined;
+    number | string | object | number[] | string[] | object[] | undefined;
 }
 
 export interface RequestHeaders {

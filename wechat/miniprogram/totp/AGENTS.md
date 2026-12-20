@@ -13,7 +13,7 @@ wechat/miniprogram/totp/
   src/                         # 小程序业务代码（miniprogramRoot）
   package.json                 # 脚本定义与依赖声明
   bun.lock                     # Bun 锁文件（必须提交）
-  biome.json                   # 格式化与 lint 配置
+  bunfig.toml                  # bun fmt / bun lint 配置
   tsconfig.json                # TypeScript 配置
   project.config.json          # 微信开发者工具配置
   project.private.config.json  # 个人本地配置（不提交）
@@ -42,9 +42,10 @@ wechat/miniprogram/totp/
 
 ```bash
 bun install                     # 安装依赖（首次或依赖变更后）
-bun run biome:check             # 格式化与 lint 检查
-bun run biome:fix               # 自动修复
-bun run biome:fix-unsafe        # 自动修复（含不安全修复）
+bun run fmt:check               # 格式化检查（src / scripts）
+bun run fmt                     # 自动格式化（src / scripts，含 import 排序）
+bun run lint:check              # lint 检查（src / tests / scripts）
+bun run lint                    # lint 自动修复（src / tests / scripts）
 bun run typecheck               # TypeScript 类型检查（tsc --noEmit）
 bun run test                    # 全部 Bun 测试（tests/）
 bun run check:otp-dependency    # OTP 依赖守卫（版本基线 / dist 指纹 / RFC 向量冒烟）
@@ -52,10 +53,11 @@ bun run check:otp-dependency    # OTP 依赖守卫（版本基线 / dist 指纹 
 
 ## 代码风格规范
 
-- 使用 `biome` 做格式化与 lint，配置文件为 `wechat/miniprogram/totp/biome.json`
-- `biome` 覆盖范围以 `biome.json` 中的 `files.includes` 为准（`src/**/*`），并排除 `src/miniprogram_npm/**/*`
-- 默认使用空格缩进，JavaScript/TypeScript 字符串使用双引号
-- 提交前优先运行 `bun run biome:check`，需要自动修复时运行 `bun run biome:fix`
+- 使用 Bun 内置 `bun fmt`（格式化）与 `bun lint`（lint），无第三方依赖；配置文件为 `wechat/miniprogram/totp/bunfig.toml`（仅 `[fmt] sortImports = true`，其余取 Bun 默认：2 空格缩进、双引号、分号、printWidth 80、trailingComma all）
+- 格式化范围固定为 `src` 与 `scripts`（`src/miniprogram_npm/` 由 `.gitignore` 自动排除）；lint 范围为 `src`、`tests`、`scripts`
+- `bun fmt` / `bun lint` 是 Bun ≥ 1.5.0 的内置命令；`package.json` 存在同名脚本时 `bun fmt` / `bun lint` 会优先执行脚本，因此脚本内一律带 `--no-script`
+- 规则抑制注释使用 ESLint 语法（`// eslint-disable-next-line <rule> -- 原因`），不再使用 `biome-ignore`
+- 提交前运行 `bun run fmt:check` 与 `bun run lint:check`，需要自动修复时运行 `bun run fmt` / `bun run lint`
 
 ## 开发约束
 
@@ -92,7 +94,7 @@ bun run check:otp-dependency    # OTP 依赖守卫（版本基线 / dist 指纹 
 
 ## CI 与提交流程
 
-- 前端 CI 检查为：`bun install && bun run biome:check && bun run typecheck && bun run test && bun run check:otp-dependency`
+- 前端 CI 检查为：`bun install && bun run fmt:check && bun run lint:check && bun run typecheck && bun run test && bun run check:otp-dependency`（CI 使用 Bun latest）
 - 禁止提交：`node_modules/`、`src/miniprogram_npm/`、`project.private.config.json`、`.idea/`、`.vscode/`
 - 必须提交：`bun.lock`
 
@@ -105,7 +107,7 @@ bun run check:otp-dependency    # OTP 依赖守卫（版本基线 / dist 指纹 
 
 - 底部导航为**自定义 tabBar**（`app.json` `tabBar.custom = true`，组件必须在 `src/custom-tab-bar/index.*`，用 `t-icon` 渲染，因此不需要 `iconPath` 图片）：选中态**不会**随 `switchTab` 自动切换，每个 tab 页的 `onShow` 首行必须调用 `utils/tab-bar.ts#syncTabBarSelected(this, TAB_BAR_INDEX.x)`，否则高亮停在切换前的 tab。tabBar 高度固定 `50px + env(safe-area-inset-bottom)` 且不压缩页面视口，tab 页需自行预留底部空间（`pages/totp/index.scss` 的 `.items` / `.page-sort`、`pages/user/index.scss` 的 `.page`），`t-fab` 也需按该常量上抬。新增或调整 tab 时同步三处顺序：`app.json` `tabBar.list`、`custom-tab-bar/index.ts` 的 `LIST`、`utils/tab-bar.ts` 的 `TAB_BAR_INDEX`。
 - 与 `yansongda` 主小程序共享 `utils/error.ts`、`utils/logger.ts`、`utils/string.ts`、`models/error.ts`、`types/http.d.ts` 等代码，但当前无正式共享包，分别独立维护。
-- 当前 CI 已接入 `bun run biome:check`、`bun run typecheck`、`bun run test`（`tests/`）与 `bun run check:otp-dependency`（OTP 依赖守卫：caret 版本基线、dist 指纹、RFC 向量与错误码冒烟）。
+- 当前 CI 已接入 `bun run fmt:check`、`bun run lint:check`、`bun run typecheck`、`bun run test`（`tests/`）与 `bun run check:otp-dependency`（OTP 依赖守卫：caret 版本基线、dist 指纹、RFC 向量与错误码冒烟）。
 - OTP 算法实现来自 npm 包 `@yansongda/miniprogram-otp`（源码在上游 otp monorepo 的 `packages/core`，与鸿蒙 `@yansongda/otp` 同源）；**本仓库不再保留 OTP 源码与算法测试**，`utils/totp.ts` 是唯一算码调用点，`utils/totp-uri.ts` 是唯一 URI / 错误文案编排点。
 - `@yansongda/miniprogram-otp` 自 v2 起 `otpauth://` 的 label 必须有**非空且不含冒号**的 `account`（`OTPAuthURI.build` / `parse` 同口径，违者抛 `INVALID_OTPAUTH_URI`）；该码文案面向扫码（「二维码不是有效的 otpauth 链接」），因此创建页在调用 `buildTotpUri` 前必须本地校验用户名，不得把 `INVALID_OTPAUTH_URI` 直接抛给手动创建的用户。
 - 微信运行时只消费该包的 `dist/index.js`（CJS 单文件，包声明了 `miniprogram: dist`）：本地开发 / 真机调试前必须在微信开发者工具执行 **工具 → 构建 npm**；`src/miniprogram_npm/` 是本地产物，不入库。

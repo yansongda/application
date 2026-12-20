@@ -135,9 +135,12 @@ jobs:
       - name: Install dependencies
         run: |
           bun install
-      - name: Run biome check
+      - name: Run fmt check
         run: |
-          bun run biome:check
+          bun run fmt:check
+      - name: Run lint check
+        run: |
+          bun run lint:check
       - name: Run type check
         run: |
           bun run typecheck

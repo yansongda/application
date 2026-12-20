@@ -13,7 +13,7 @@ import {
   parseEnvelope,
 } from "@models/backup";
 import { ensureAuthenticated } from "@utils/app";
-import { VerifyOutcome, verify as verifyAppLock } from "@utils/app-lock";
+import { verify as verifyAppLock, VerifyOutcome } from "@utils/app-lock";
 import {
   buildBackupFileName,
   readBackupFileFromChat,

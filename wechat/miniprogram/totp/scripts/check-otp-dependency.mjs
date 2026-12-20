@@ -70,9 +70,7 @@ const lockMatch = lockText.match(
 if (lockMatch === null) {
   fail("bun.lock 中缺少该依赖条目，请执行 bun install");
 } else if (lockMatch[1] !== EXPECTED_VERSION) {
-  fail(
-    `bun.lock 解析版本 ${lockMatch[1]} 与基线 ${EXPECTED_VERSION} 不一致`,
-  );
+  fail(`bun.lock 解析版本 ${lockMatch[1]} 与基线 ${EXPECTED_VERSION} 不一致`);
 }
 
 // ---- 2) 微信实际消费的 dist 指纹 ----
@@ -216,16 +214,34 @@ if (otp !== null) {
       actual = `ERR:${error?.code ?? error?.name ?? "unknown"}`;
     }
     if (actual !== JSON.stringify(expected)) {
-      fail(`行为冒烟失败 [${name}]：期望 ${JSON.stringify(expected)}，实际 ${actual}`);
+      fail(
+        `行为冒烟失败 [${name}]：期望 ${JSON.stringify(expected)}，实际 ${actual}`,
+      );
     }
   }
 
   // 错误模型：code / name / instanceof 必须完好（业务按 code 分支做文案映射）
   const errorCases = [
-    { name: "strict base32 拒绝截断密钥", run: () => otp.Secret.fromBase32("AAA", { strict: true }), code: "INVALID_BASE32_PADDING" },
-    { name: "digits 非 6/7/8", run: () => new otp.TOTP({ secret: SHA1_SEED, digits: 5 }), code: "INVALID_DIGITS" },
-    { name: "空密钥", run: () => new otp.TOTP({ secret: "" }), code: "EMPTY_SECRET" },
-    { name: "微信端无同步随机源", run: () => otp.Secret.generate(20), code: "CRYPTO_NOT_INITIALIZED" },
+    {
+      name: "strict base32 拒绝截断密钥",
+      run: () => otp.Secret.fromBase32("AAA", { strict: true }),
+      code: "INVALID_BASE32_PADDING",
+    },
+    {
+      name: "digits 非 6/7/8",
+      run: () => new otp.TOTP({ secret: SHA1_SEED, digits: 5 }),
+      code: "INVALID_DIGITS",
+    },
+    {
+      name: "空密钥",
+      run: () => new otp.TOTP({ secret: "" }),
+      code: "EMPTY_SECRET",
+    },
+    {
+      name: "微信端无同步随机源",
+      run: () => otp.Secret.generate(20),
+      code: "CRYPTO_NOT_INITIALIZED",
+    },
     {
       // v2 起 account 必填：创建页在调用前已本地拦截，此处钉住库侧契约
       name: "空 account",
@@ -265,7 +281,9 @@ if (otp !== null) {
       thrown = error;
     }
     if (!(thrown instanceof otp.OtpError)) {
-      fail(`错误模型失败 [${name}]：抛出物不是 OtpError（实际 ${thrown?.name ?? thrown}）`);
+      fail(
+        `错误模型失败 [${name}]：抛出物不是 OtpError（实际 ${thrown?.name ?? thrown}）`,
+      );
     } else if (thrown.name !== "OtpError" || thrown.code !== code) {
       fail(
         `错误模型失败 [${name}]：期望 OtpError/${code}，实际 ${thrown.name}/${thrown.code}`,
@@ -279,9 +297,18 @@ if (otp !== null) {
 const SRC_DIR = path.join(root, "src");
 const IGNORED_DIRS = new Set(["miniprogram_npm"]);
 const FORBIDDEN = [
-  { pattern: /from\s+"[^"]*(\.\.\/)?otp\/index"/, detail: "src/otp 已删除，OTP 只经包入口导入" },
-  { pattern: /from\s+"[^"]*otp\/internal\//, detail: "包内 internal 不对业务开放" },
-  { pattern: /from\s+"[^"]*miniprogram_npm\/@yansongda/, detail: "不得直接引用构建产物目录，使用包名导入" },
+  {
+    pattern: /from\s+"[^"]*(\.\.\/)?otp\/index"/,
+    detail: "src/otp 已删除，OTP 只经包入口导入",
+  },
+  {
+    pattern: /from\s+"[^"]*otp\/internal\//,
+    detail: "包内 internal 不对业务开放",
+  },
+  {
+    pattern: /from\s+"[^"]*miniprogram_npm\/@yansongda/,
+    detail: "不得直接引用构建产物目录，使用包名导入",
+  },
 ];
 
 const walk = (dir) => {

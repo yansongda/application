@@ -34,9 +34,7 @@ const wxLogin = (): Promise<string> => {
  */
 const getStoredBundle = (): StoredBundle | null => {
   const raw = wx.getStorageSync(STORAGE.TOKEN_BUNDLE) as
-    | StoredBundle
-    | undefined
-    | "";
+    StoredBundle | undefined | "";
 
   if (!raw || typeof raw !== "object" || !raw.access_token) {
     return null;
