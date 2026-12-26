@@ -1,0 +1,113 @@
+<view class="page">
+  <view wx:if="{{ loading }}" class="site-tip">加载中...</view>
+  <view wx:elif="{{ error }}" class="site-tip" bindtap="onRetry">
+    {{ error }}，点击重试
+  </view>
+  <block wx:else>
+    <view class="page-heading">
+      <view class="page-heading-title">关于我</view>
+      <view class="page-heading-desc">
+        全网最会写支付的 PHP 程序员之一（自封的），最近正蹲在 Rust 的坑里越陷越深 🦀
+      </view>
+    </view>
+
+    <view class="profile">
+      <image
+        class="profile-avatar"
+        src="{{ profile.avatar }}"
+        mode="aspectFill"
+      />
+      <view class="profile-info">
+        <view class="profile-name">{{ profile.name }}</view>
+        <view class="profile-meta">
+          📍 {{ profile.location }} · 🖥️ {{ profile.since }} · 🔧 {{ profile.title }}
+        </view>
+      </view>
+    </view>
+
+    <view class="bio">
+      <view
+        class="bio-paragraph"
+        wx:for="{{ profile.bio }}"
+        wx:key="*this"
+      >{{ item }}</view>
+    </view>
+
+    <view class="site-section-title">标签</view>
+    <view class="section-desc">{{ profile.tags }}</view>
+
+    <view class="site-section-title">技术栈</view>
+    <view class="skill-group" wx:for="{{ skills }}" wx:key="category">
+      <view class="skill-head">
+        <text class="skill-emoji">{{ item.emoji }}</text>
+        <text class="skill-category">{{ item.category }}</text>
+      </view>
+      <view class="skill-group-note">{{ item.note }}</view>
+      <view class="skill-list">
+        <view
+          class="skill-item"
+          wx:for="{{ item.skills }}"
+          wx:for-item="skill"
+          wx:key="name"
+        >
+          <view class="skill-name">{{ skill.name }}</view>
+          <view class="skill-note">{{ skill.note }}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="site-section-title">经历</view>
+    <view class="experience" wx:for="{{ experiences }}" wx:key="dates">
+      <view class="experience-dates">{{ item.dates }}</view>
+      <view class="experience-role">{{ item.role }} · {{ item.company }}</view>
+      <view class="experience-desc">{{ item.description }}</view>
+    </view>
+
+    <view class="site-section-title">开源项目</view>
+    <view class="section-desc">
+      工作之余折腾出来的一些东西，大概都还拿得出手。
+    </view>
+    <view
+      class="open-source"
+      wx:for="{{ openSource }}"
+      wx:key="url"
+      data-value="{{ item.url }}"
+      bindtap="onCopy"
+      hover-class="open-source-hover"
+    >
+      <view class="open-source-head">
+        <text class="open-source-lang">{{ item.language }}</text>
+        <text class="open-source-name">{{ item.name }}</text>
+        <text class="open-source-stars">★ {{ item.stars }}</text>
+      </view>
+      <view class="open-source-desc">{{ item.description }}</view>
+    </view>
+    <view class="site-button site-button-center" bindtap="onGithub">
+      更多项目前往 GitHub
+    </view>
+
+    <view class="site-section-title">送一杯瑞幸吧</view>
+    <view class="section-desc">
+      如果我的项目对你有帮助，欢迎请我喝一杯瑞幸 ☕，我会更有动力继续折腾！
+    </view>
+    <view class="donate" bindtap="onDonate">
+      <image class="donate-image" src="{{ profile.donate }}" mode="widthFix" />
+    </view>
+
+    <view class="site-section-title">联系我</view>
+    <view class="section-desc">
+      如果你对我感兴趣，可以通过以下方式找到我，我会及时回复。
+    </view>
+    <view
+      class="contact"
+      wx:for="{{ contacts }}"
+      wx:key="label"
+      data-value="{{ item.value }}"
+      bindtap="onCopy"
+      hover-class="contact-hover"
+    >
+      <view class="contact-label">{{ item.label }}</view>
+      <view class="contact-value">{{ item.value }}</view>
+    </view>
+  </block>
+</view>

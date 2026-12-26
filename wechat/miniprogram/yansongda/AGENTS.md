@@ -29,9 +29,7 @@ wechat/miniprogram/yansongda/
 - `src/utils/`：工具函数
 - `src/types/`：类型声明
 - `src/constant/`：常量定义
-- `src/models/`：数据模型
 - `src/custom-tab-bar/`：自定义 tabBar
-- `src/images/`：静态图片资源
 - `src/miniprogram_npm/`：微信开发者工具构建的 npm 产物（不提交）
 
 ## 路径别名
@@ -41,7 +39,6 @@ wechat/miniprogram/yansongda/
 - `@api/*`       → `src/api/*`
 - `@utils/*`     → `src/utils/*`
 - `@constant/*`  → `src/constant/*`
-- `@models/*`    → `src/models/*`
 - `@components/*`→ `src/components/*`
 - `types/*`      → `src/types/*`
 - `tdesign-miniprogram/*` → `src/miniprogram_npm/tdesign-miniprogram/*`（运行时）或 `node_modules/tdesign-miniprogram/miniprogram_dist/*`（类型检查）
@@ -89,10 +86,13 @@ bun run typecheck               # TypeScript 类型检查（tsc --noEmit）
 
 ## 联动开发说明
 
-- 涉及后端接口联动时，同时参考 `application-rs/AGENTS.md`
-- 仅修改微信前端时，不需要遵循 Rust 后端的代码风格和构建命令
+- 本小程序是 yansongda.cn 个人站的移动端镜像，数据全部来自站点的只读 JSON 端点（`https://yansongda.cn/api/*.json`，契约见站点仓库 README「数据端点」），不再依赖 `application-rs` 后端
+- 站点接口为只读 GET + CORS 通配，小程序端无需登录态；新增/调整字段需同步站点仓库端点与 `src/types/site.d.ts`
+- 生产环境需在微信公众平台配置 request 合法域名 `https://yansongda.cn`
 
 ## NOTES
 
-- 主小程序与 `totp` 小程序共享大量工具/类型/模型代码，但当前无正式共享包，分别独立维护。
+- 页面结构与站点导航一一对应：首页（`pages/home`）、文章列表/详情（`pages/post`）、项目（`pages/project`）、关于我（`pages/about`，即 tabBar 的「我的」）
+- 站点数据请求统一走 `src/utils/site-request.ts`（本地缓存 + 过期降级），正文 HTML 由 `src/utils/site-html.ts` 转成 rich-text 可渲染的内联样式 HTML 并按 h2/h3 切片以支持目录跳转
+- 站外链接（GitHub / 项目地址 / 联系方式）统一用 `wx.setClipboardData` 复制，不做 `web-view`
 - 当前 CI 已接入 `bun run biome:check` 与 `bun run typecheck`。

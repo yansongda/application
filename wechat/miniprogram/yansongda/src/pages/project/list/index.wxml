@@ -1,0 +1,24 @@
+<view class="page">
+  <view class="page-heading">
+    <view class="page-heading-title">项目</view>
+    <view class="page-heading-desc">
+      这是我目前正在折腾的一些项目，我总是在做一些新的事情，记得常回来看看！
+    </view>
+  </view>
+
+  <view wx:if="{{ loading }}" class="site-tip">加载中...</view>
+  <view wx:elif="{{ error }}" class="site-tip" bindtap="onRetry">
+    {{ error }}，点击重试
+  </view>
+  <block wx:else>
+    <app-project-card
+      wx:for="{{ projects }}"
+      wx:key="url"
+      project="{{ item }}"
+      bind:select="onProject"
+    />
+    <view class="site-button site-button-center" bindtap="onGithub">
+      更多精彩前往 Github
+    </view>
+  </block>
+</view>

@@ -1,0 +1,26 @@
+.section-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56rpx 0 16rpx;
+}
+
+.section-title-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px dashed #d4d4d4;
+}
+
+.section-title-pill {
+  position: relative;
+  padding: 8rpx 28rpx;
+  border: 1px solid #f1f1f1;
+  border-radius: 999rpx;
+  background-color: #ffffff;
+  color: #a3a3a3;
+  font-size: 20rpx;
+  letter-spacing: 4rpx;
+}

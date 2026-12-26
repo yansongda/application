@@ -1,0 +1,7 @@
+<view class="card" hover-class="card-hover" bindtap="onTap">
+  <view class="card-title">
+    <text>{{ project.name }}</text>
+    <text class="card-arrow">↗</text>
+  </view>
+  <view class="card-desc">{{ project.description }}</view>
+</view>
