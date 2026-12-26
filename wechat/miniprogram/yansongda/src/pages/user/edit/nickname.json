@@ -1,9 +1,0 @@
-{
-  "navigationBarTitleText": "设置昵称",
-  "usingComponents": {
-    "t-message": "tdesign-miniprogram/message/message",
-    "t-toast": "tdesign-miniprogram/toast/toast",
-    "t-button": "tdesign-miniprogram/button/button",
-    "t-input": "tdesign-miniprogram/input/input"
-  }
-}

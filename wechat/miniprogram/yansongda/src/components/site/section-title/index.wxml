@@ -1,0 +1,4 @@
+<view class="section-title">
+  <view class="section-title-line"></view>
+  <view class="section-title-pill">{{ text }}</view>
+</view>

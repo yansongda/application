@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "项目",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "app-project-card": "/components/site/project-card/index"
+  }
+}

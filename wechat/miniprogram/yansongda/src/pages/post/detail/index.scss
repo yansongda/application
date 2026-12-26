@@ -1,0 +1,85 @@
+.article-head {
+  padding: 40rpx 0 24rpx;
+}
+
+.article-title {
+  font-size: 48rpx;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #171717;
+}
+
+.article-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 20rpx;
+}
+
+.article-date {
+  margin-right: 16rpx;
+  font-size: 22rpx;
+  color: #737373;
+}
+
+.article-tag {
+  margin: 0 12rpx 8rpx 0;
+  padding: 2rpx 16rpx;
+  border: 1px dashed #d4d4d4;
+  border-radius: 999rpx;
+  font-size: 20rpx;
+  color: #737373;
+}
+
+.article-toc {
+  margin-bottom: 32rpx;
+  padding: 24rpx 28rpx;
+  border: 1px dashed #d4d4d4;
+  border-radius: 24rpx;
+}
+
+.article-toc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #171717;
+}
+
+.article-toc-action {
+  font-size: 22rpx;
+  font-weight: 400;
+  color: #737373;
+}
+
+.article-toc-list {
+  margin-top: 16rpx;
+}
+
+.article-toc-item {
+  padding: 10rpx 0;
+  font-size: 26rpx;
+  line-height: 1.5;
+  color: #525252;
+}
+
+.article-toc-item-sub {
+  padding-left: 28rpx;
+  font-size: 24rpx;
+  color: #737373;
+}
+
+.article-body {
+  font-size: 28rpx;
+  line-height: 1.8;
+  color: #404040;
+}
+
+.article-section {
+  margin-bottom: 8rpx;
+}
+
+.article-footer {
+  margin-top: 48rpx;
+}

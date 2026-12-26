@@ -1,0 +1,30 @@
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 40rpx;
+}
+
+.pagination-item {
+  margin: 0 8rpx 16rpx;
+  padding: 12rpx 24rpx;
+  border: 1px solid #171717;
+  border-radius: 999rpx;
+  background-color: #171717;
+  color: #ffffff;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.pagination-item-disabled {
+  border-color: #e5e5e5;
+  background-color: #ffffff;
+  color: #a3a3a3;
+}
+
+.pagination-info {
+  margin-top: 8rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: #a3a3a3;
+}

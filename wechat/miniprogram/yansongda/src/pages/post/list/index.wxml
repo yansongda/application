@@ -1,0 +1,46 @@
+<view class="page">
+  <view class="page-heading">
+    <view class="page-heading-title">文章</view>
+    <view class="page-heading-desc">
+      不写代码的时候也写一些技术文章，如果您看得过眼，可以订阅我的博客。
+    </view>
+  </view>
+
+  <view wx:if="{{ loading }}" class="site-tip">加载中...</view>
+  <view wx:elif="{{ error }}" class="site-tip" bindtap="onRetry">
+    {{ error }}，点击重试
+  </view>
+  <block wx:else>
+    <app-post-card
+      wx:for="{{ pageItems }}"
+      wx:key="id"
+      post="{{ item }}"
+      bind:select="onPost"
+    />
+
+    <view class="pagination">
+      <view
+        class="pagination-item {{ page <= 1 ? 'pagination-item-disabled' : '' }}"
+        data-page="1"
+        bindtap="onPage"
+      >第一页</view>
+      <view
+        class="pagination-item {{ page <= 1 ? 'pagination-item-disabled' : '' }}"
+        data-page="{{ page - 1 }}"
+        bindtap="onPage"
+      >上一页</view>
+      <view
+        class="pagination-item {{ page >= totalPages ? 'pagination-item-disabled' : '' }}"
+        data-page="{{ page + 1 }}"
+        bindtap="onPage"
+      >下一页</view>
+      <view
+        class="pagination-item {{ page >= totalPages ? 'pagination-item-disabled' : '' }}"
+        data-page="{{ totalPages }}"
+        bindtap="onPage"
+      >最后一页</view>
+    </view>
+
+    <view class="pagination-info">第 {{ page }} / {{ totalPages }} 页</view>
+  </block>
+</view>
