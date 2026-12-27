@@ -17,10 +17,10 @@
   "author": "me@yansongda.cn",
   "license": "MIT",
   "devDependencies": {
-    "miniprogram-api-typings": "^5.2.1",
-    "typescript": "^6.0.3"
+    "miniprogram-api-typings": "^5.3.2",
+    "typescript": "^7.1.2"
   },
   "dependencies": {
-    "tdesign-miniprogram": "^1.15.1"
+    "tdesign-miniprogram": "^1.18.1"
   }
 }
