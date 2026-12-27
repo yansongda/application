@@ -1,0 +1,52 @@
+<view class="page">
+  <view wx:if="{{ loading }}" class="site-tip">加载中...</view>
+  <view wx:elif="{{ error }}" class="site-tip" bindtap="onRetry">
+    {{ error }}，点击重试
+  </view>
+  <block wx:elif="{{ detail }}">
+    <view class="article-head">
+      <view class="article-title">{{ detail.title }}</view>
+      <view class="article-meta">
+        <text class="article-date">发表于 {{ detail.date }}</text>
+        <text
+          class="article-tag"
+          wx:for="{{ detail.categories }}"
+          wx:key="*this"
+        >{{ item }}</text>
+      </view>
+    </view>
+
+    <view class="article-toc" wx:if="{{ toc.length }}">
+      <view class="article-toc-head" bindtap="onToggleToc">
+        <text>目录</text>
+        <text class="article-toc-action">{{ tocVisible ? "收起" : "展开" }}</text>
+      </view>
+      <view class="article-toc-list" wx:if="{{ tocVisible }}">
+        <view
+          class="article-toc-item {{ item.depth > 2 ? 'article-toc-item-sub' : '' }}"
+          wx:for="{{ toc }}"
+          wx:key="id"
+          data-id="{{ item.id }}"
+          bindtap="onTocTap"
+        >{{ item.title }}</view>
+      </view>
+    </view>
+
+    <view class="article-body">
+      <view
+        class="article-section"
+        wx:for="{{ sections }}"
+        wx:key="id"
+        id="{{ item.id }}"
+      >
+        <rich-text nodes="{{ item.html }}" />
+      </view>
+    </view>
+
+    <view class="article-footer">
+      <view class="site-button site-button-center" bindtap="onCopyLink">
+        复制原文链接
+      </view>
+    </view>
+  </block>
+</view>

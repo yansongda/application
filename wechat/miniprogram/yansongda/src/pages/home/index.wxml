@@ -1,7 +1,58 @@
 <view class="page">
-  <t-cell-group theme="card">
-    <block wx:for="{{ tools }}" wx:for-index="idx" wx:for-item="tool" wx:key="idx">
-      <t-cell title="{{ tool.name }}" leftIcon="{{ tool.icon }}" url="{{ tool.url }}" hover arrow />
-    </block>
-  </t-cell-group>
+  <view wx:if="{{ loading }}" class="site-tip">加载中...</view>
+  <view wx:elif="{{ error }}" class="site-tip" bindtap="onRetry">
+    {{ error }}，点击重试
+  </view>
+  <block wx:else>
+    <view class="hero">
+      <view class="hero-headline">{{ profile.headline }}</view>
+      <view class="hero-typing">
+        <text>{{ typed }}</text>
+        <text class="hero-cursor">|</text>
+      </view>
+      <view class="hero-actions">
+        <view class="site-button" bindtap="onGithub">Follow me on Github</view>
+        <view class="site-button" bindtap="onAbout">关于我</view>
+      </view>
+      <image class="hero-avatar" src="{{ profile.avatar }}" mode="aspectFit" />
+    </view>
+
+    <view class="stats">
+      <view class="stat-card" wx:for="{{ stats }}" wx:key="label">
+        <view class="stat-value">{{ item.value }}</view>
+        <view class="stat-label">{{ item.label }}</view>
+      </view>
+    </view>
+
+    <app-section-title text="折腾的一些项目" />
+    <app-project-card
+      wx:for="{{ projects }}"
+      wx:key="url"
+      project="{{ item }}"
+      bind:select="onProject"
+    />
+    <view class="site-button site-button-center" bindtap="onProjects">
+      查看所有项目
+    </view>
+
+    <app-section-title text="瞎写的一些文章" />
+    <app-post-card
+      wx:for="{{ posts }}"
+      wx:key="id"
+      post="{{ item }}"
+      bind:select="onPost"
+    />
+    <view class="site-button site-button-center" bindtap="onPosts">
+      查看所有文章
+    </view>
+
+    <view class="rss">
+      <view class="rss-title">订阅我的博客</view>
+      <view class="rss-desc">可以通过 RSS 订阅我的博客，RSS 地址：</view>
+      <view class="rss-url">{{ profile.rss }}</view>
+      <view class="site-button site-button-center" bindtap="onCopyRss">
+        复制 RSS 地址
+      </view>
+    </view>
+  </block>
 </view>

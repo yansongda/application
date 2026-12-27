@@ -1,0 +1,202 @@
+.profile {
+  display: flex;
+  align-items: center;
+  margin-top: 32rpx;
+}
+
+.profile-avatar {
+  flex: none;
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  background-color: #f5f5f5;
+}
+
+.profile-info {
+  margin-left: 24rpx;
+}
+
+.profile-name {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #171717;
+}
+
+.profile-meta {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #737373;
+}
+
+.bio {
+  margin-top: 32rpx;
+}
+
+.bio-paragraph {
+  margin-bottom: 20rpx;
+  font-size: 28rpx;
+  line-height: 1.8;
+  color: #525252;
+}
+
+.skill-group {
+  margin-bottom: 24rpx;
+  padding: 32rpx;
+  border: 1px dashed #d4d4d4;
+  border-radius: 28rpx;
+}
+
+.skill-head {
+  display: flex;
+  align-items: center;
+}
+
+.skill-emoji {
+  font-size: 30rpx;
+}
+
+.skill-category {
+  margin-left: 12rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #171717;
+}
+
+.skill-group-note {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #a3a3a3;
+}
+
+.skill-list {
+  margin-top: 20rpx;
+}
+
+.skill-item {
+  display: flex;
+  align-items: baseline;
+  padding: 10rpx 0;
+  border-top: 1px dashed #ebebeb;
+}
+
+.skill-name {
+  flex: none;
+  width: 200rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #262626;
+}
+
+.skill-note {
+  flex: 1;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: #737373;
+}
+
+.experience {
+  margin-bottom: 28rpx;
+  padding-left: 24rpx;
+  border-left: 2rpx solid #e5e5e5;
+}
+
+.experience-dates {
+  font-size: 22rpx;
+  color: #a3a3a3;
+}
+
+.experience-role {
+  margin-top: 8rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #171717;
+}
+
+.experience-desc {
+  margin-top: 10rpx;
+  font-size: 26rpx;
+  line-height: 1.7;
+  color: #737373;
+}
+
+.open-source {
+  margin-bottom: 20rpx;
+  padding: 28rpx 32rpx;
+  border: 1px dashed #d4d4d4;
+  border-radius: 28rpx;
+}
+
+.open-source-hover {
+  border-color: #a3a3a3;
+  background-color: #fafafa;
+}
+
+.open-source-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.open-source-lang {
+  margin-right: 12rpx;
+  padding: 2rpx 14rpx;
+  border: 1px dashed #d4d4d4;
+  border-radius: 999rpx;
+  font-size: 20rpx;
+  color: #737373;
+}
+
+.open-source-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #171717;
+}
+
+.open-source-stars {
+  margin-left: auto;
+  font-size: 22rpx;
+  color: #a3a3a3;
+}
+
+.open-source-desc {
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  line-height: 1.6;
+  color: #737373;
+}
+
+.donate {
+  display: flex;
+  justify-content: center;
+  margin-top: 24rpx;
+}
+
+.donate-image {
+  width: 480rpx;
+  border-radius: 24rpx;
+}
+
+.contact {
+  margin-bottom: 20rpx;
+  padding: 28rpx 32rpx;
+  border: 1px dashed #d4d4d4;
+  border-radius: 28rpx;
+}
+
+.contact-hover {
+  border-color: #a3a3a3;
+  background-color: #fafafa;
+}
+
+.contact-label {
+  font-size: 22rpx;
+  color: #a3a3a3;
+}
+
+.contact-value {
+  margin-top: 6rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #171717;
+  word-break: break-all;
+}

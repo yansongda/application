@@ -1,7 +1,8 @@
 {
+  "navigationBarTitleText": "闫嵩达",
   "usingComponents": {
-    "t-cell-group": "tdesign-miniprogram/cell-group/cell-group",
-    "t-cell": "tdesign-miniprogram/cell/cell",
-    "t-icon": "tdesign-miniprogram/icon/icon"
+    "app-section-title": "/components/site/section-title/index",
+    "app-project-card": "/components/site/project-card/index",
+    "app-post-card": "/components/site/post-card/index"
   }
 }

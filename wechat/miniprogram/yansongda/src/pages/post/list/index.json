@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "文章",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "app-post-card": "/components/site/post-card/index"
+  }
+}

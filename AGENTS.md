@@ -93,7 +93,8 @@ cargo build --release
 
 # 微信主小程序（在 wechat/miniprogram/yansongda/ 下执行）
 bun install
-bun run biome:check
+bun run fmt:check
+bun run lint:check
 bun run typecheck
 
 # TOTP 微信小程序（在 wechat/miniprogram/totp/ 下执行）

@@ -1,0 +1,33 @@
+.card {
+  margin-bottom: 28rpx;
+  padding: 40rpx 32rpx;
+  border: 1px dashed #d4d4d4;
+  border-radius: 28rpx;
+  background-color: #ffffff;
+}
+
+.card-hover {
+  border-color: #a3a3a3;
+  background-color: #fafafa;
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #171717;
+}
+
+.card-arrow {
+  margin-left: 8rpx;
+  font-size: 24rpx;
+  color: #737373;
+}
+
+.card-desc {
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  line-height: 1.6;
+  color: #737373;
+}

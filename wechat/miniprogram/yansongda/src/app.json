@@ -1,41 +1,44 @@
 {
   "pages": [
     "pages/home/index",
-    "pages/user/index",
-    "pages/user/detail/index",
-    "pages/user/edit/nickname",
-    "pages/user/edit/slogan",
-    "pages/user/edit/avatar",
-    "pages/totp/index",
-    "pages/totp/detail/index",
-    "pages/totp/edit/issuer",
-    "pages/totp/edit/username",
-    "pages/short-url/index"
+    "pages/post/list/index",
+    "pages/post/detail/index",
+    "pages/project/list/index",
+    "pages/about/index"
   ],
   "window": {
-    "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#f3f3f3",
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#ffffff",
     "navigationBarTitleText": "闫嵩达",
-    "navigationBarTextStyle": "black"
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#ffffff"
   },
   "tabBar": {
     "custom": true,
-    "color": "#000000",
-    "selectedColor": "#000000",
-    "backgroundColor": "#000000",
+    "color": "#737373",
+    "selectedColor": "#171717",
+    "backgroundColor": "#ffffff",
     "list": [
       {
         "pagePath": "pages/home/index",
         "text": "首页"
       },
       {
-        "pagePath": "pages/user/index",
-        "text": "我"
+        "pagePath": "pages/post/list/index",
+        "text": "文章"
+      },
+      {
+        "pagePath": "pages/project/list/index",
+        "text": "项目"
+      },
+      {
+        "pagePath": "pages/about/index",
+        "text": "我的"
       }
     ]
   },
   "networkTimeout": {
-    "request": 5000
+    "request": 8000
   },
   "lazyCodeLoading": "requiredComponents",
   "sitemapLocation": "sitemap.json",
@@ -43,7 +46,6 @@
     "@api/*": "/api/*",
     "@utils/*": "/utils/*",
     "@constant/*": "/constant/*",
-    "@models/*": "/models/*",
     "@components/*": "/components/*"
   }
 }
