@@ -13,7 +13,7 @@ wechat/miniprogram/yansongda/
   src/                         # 小程序业务代码（miniprogramRoot）
   package.json                 # 脚本定义与依赖声明
   bun.lock                     # Bun 锁文件（必须提交）
-  biome.json                   # 格式化与 lint 配置
+  bunfig.toml                  # bun fmt / bun lint 配置
   tsconfig.json                # TypeScript 配置
   project.config.json          # 微信开发者工具配置
   project.private.config.json  # 个人本地配置（不提交）
@@ -58,18 +58,20 @@ wechat/miniprogram/yansongda/
 
 ```bash
 bun install                     # 安装依赖（首次或依赖变更后）
-bun run biome:check             # 格式化与 lint 检查
-bun run biome:fix               # 自动修复
-bun run biome:fix-unsafe        # 自动修复（含不安全修复）
+bun run fmt:check               # 格式化检查（src）
+bun run fmt                     # 自动格式化（src，含 import 排序）
+bun run lint:check              # lint 检查（src）
+bun run lint                    # lint 自动修复（src）
 bun run typecheck               # TypeScript 类型检查（tsc --noEmit）
 ```
 
 ## 代码风格规范
 
-- 使用 `biome` 做格式化与 lint，配置文件为 `wechat/miniprogram/yansongda/biome.json`
-- `biome` 覆盖范围以 `biome.json` 中的 `files.includes` 为准，并排除 `src/miniprogram_npm/**/*`
-- 默认使用空格缩进，JavaScript/TypeScript 字符串使用双引号
-- 提交前优先运行 `bun run biome:check`，需要自动修复时运行 `bun run biome:fix`
+- 使用 Bun 内置 `bun fmt`（格式化）与 `bun lint`（lint），无第三方依赖；配置文件为 `wechat/miniprogram/yansongda/bunfig.toml`（仅 `[fmt] sortImports = true`，其余取 Bun 默认：2 空格缩进、双引号、分号、printWidth 80、trailingComma all）
+- 格式化与 lint 范围固定为 `src`（`src/miniprogram_npm/` 由 `.gitignore` 自动排除）
+- `bun fmt` / `bun lint` 是 Bun ≥ 1.5.0 的内置命令；`package.json` 存在同名脚本时 `bun fmt` / `bun lint` 会优先执行脚本，因此脚本内一律带 `--no-script`
+- 规则抑制注释使用 ESLint 语法（`// eslint-disable-next-line <rule> -- 原因`），不再使用 `biome-ignore`
+- 提交前运行 `bun run fmt:check` 与 `bun run lint:check`，需要自动修复时运行 `bun run fmt` / `bun run lint`
 
 ## 开发约束
 
@@ -80,7 +82,7 @@ bun run typecheck               # TypeScript 类型检查（tsc --noEmit）
 
 ## CI 与提交流程
 
-- 前端 CI 检查为：`bun install && bun run biome:check && bun run typecheck`
+- 前端 CI 检查为：`bun install && bun run fmt:check && bun run lint:check && bun run typecheck`（CI 使用 Bun latest）
 - 禁止提交：`node_modules/`、`src/miniprogram_npm/`、`project.private.config.json`、`.idea/`、`.vscode/`
 - 必须提交：`bun.lock`
 
@@ -95,4 +97,4 @@ bun run typecheck               # TypeScript 类型检查（tsc --noEmit）
 - 页面结构与站点导航一一对应：首页（`pages/home`）、文章列表/详情（`pages/post`）、项目（`pages/project`）、关于我（`pages/about`，即 tabBar 的「我的」）
 - 站点数据请求统一走 `src/utils/site-request.ts`（本地缓存 + 过期降级），正文 HTML 由 `src/utils/site-html.ts` 转成 rich-text 可渲染的内联样式 HTML 并按 h2/h3 切片以支持目录跳转
 - 站外链接（GitHub / 项目地址 / 联系方式）统一用 `wx.setClipboardData` 复制，不做 `web-view`
-- 当前 CI 已接入 `bun run biome:check` 与 `bun run typecheck`。
+- 当前 CI 已接入 `bun run fmt:check`、`bun run lint:check` 与 `bun run typecheck`。

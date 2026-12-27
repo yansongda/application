@@ -1,0 +1,3 @@
+[fmt]
+# 与旧 biome assist 的 organizeImports 对齐：排序 / 合并 import
+sortImports = true
